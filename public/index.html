@@ -2074,5 +2074,62 @@
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
+  <!-- หน้าต่าง เข้าสู่ระบบ / สร้างบัญชีใหม่ -->
+<div id="authModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#ffffff; border-radius:16px; width:100%; max-width:380px; padding:24px; box-shadow:0 10px 25px rgba(0,0,0,0.2); font-family:sans-serif;">
+    
+    <!-- หัวข้อและปุ่มปิด -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 id="authTitle" style="margin:0; font-size:18px; color:#111827;">เข้าสู่ระบบ</h3>
+      <button onclick="closeAuthModal()" style="background:none; border:none; font-size:22px; cursor:pointer; color:#6b7280;">&times;</button>
+    </div>
+
+    <!-- แท็บสลับ เข้าสู่ระบบ / สร้างบัญชี -->
+    <div style="display:flex; gap:8px; margin-bottom:16px; background:#f3f4f6; padding:4px; border-radius:8px;">
+      <button type="button" id="tabLogin" onclick="switchAuthTab('login')" style="flex:1; padding:8px; border:none; border-radius:6px; background:#14532d; color:#fff; font-weight:bold; cursor:pointer;">เข้าสู่ระบบ</button>
+      <button type="button" id="tabRegister" onclick="switchAuthTab('register')" style="flex:1; padding:8px; border:none; border-radius:6px; background:transparent; color:#374151; font-weight:bold; cursor:pointer;">สร้างบัญชีใหม่</button>
+    </div>
+
+    <!-- ฟอร์มเข้าสู่ระบบ -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ชื่อผู้ใช้ (Username)</label>
+        <input type="text" id="loginUser" required placeholder="กรอกชื่อผู้ใช้" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">รหัสผ่าน (Password)</label>
+        <input type="password" id="loginPass" required placeholder="กรอกรหัสผ่าน" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <button type="submit" style="width:100%; padding:12px; background:#14532d; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">เข้าสู่ระบบ</button>
+    </form>
+
+    <!-- ฟอร์มสร้างบัญชีใหม่ -->
+    <form id="registerForm" onsubmit="handleRegister(event)" style="display:none;">
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ชื่อ-นามสกุล (ที่จะแสดงหน้าเว็บ)</label>
+        <input type="text" id="regFullname" required placeholder="เช่น คุณเบเระ ฟาร์มปลาดุก" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ตำแหน่ง</label>
+        <select id="regRole" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+          <option value="เจ้าของฟาร์ม (Owner)">เจ้าของฟาร์ม (Owner)</option>
+          <option value="ผู้จัดการฟาร์ม (Manager)">ผู้จัดการฟาร์ม (Manager)</option>
+          <option value="พนักงาน (Staff)">พนักงาน (Staff)</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ตั้งชื่อผู้ใช้ (Username)</label>
+        <input type="text" id="regUser" required placeholder="ภาษาอังกฤษหรือตัวเลข" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ตั้งรหัสผ่าน (Password)</label>
+        <input type="password" id="regPass" required placeholder="อย่างน้อย 4 ตัวอักษร" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <button type="submit" style="width:100%; padding:12px; background:#0284c7; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">บันทึกและเข้าสู่ระบบ</button>
+    </form>
+
+  </div>
+</div>
+
 </body>
 </html>
