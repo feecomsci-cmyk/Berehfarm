@@ -2131,66 +2131,129 @@
   </div>
 </div>
 
-  <script> // 1. ตั้งค่าบัญชีเริ่มต้น (แก้ไขชื่อเริ่มต้นตรงนี้ได้)เข้าสู้ระบบ
-  // 1. ตั้งค่าบัญชีเริ่มต้น (แก้ไขชื่อเริ่มต้นตรงนี้ได้)
-  const DEFAULT_USER = {
-    fullname: "คุณเบเระ (Bereh Farm)", // เปลี่ยนจาก คุณสมชาย ใจดี เป็นชื่อของคุณ
-    role: "เจ้าของฟาร์ม (Owner)",
-    username: "admin",
-    password: "1234"
-  };
+<!-- หน้าต่าง เข้าสู่ระบบ / สร้างบัญชีใหม่ (แบบล็อกหน้าเว็บ) -->
+<div id="authModal" style="display:flex; position:fixed; inset:0; background:rgba(15, 23, 42, 0.92); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#ffffff; border-radius:16px; width:100%; max-width:380px; padding:24px; box-shadow:0 20px 35px rgba(0,0,0,0.3); font-family:sans-serif;">
+    
+    <!-- หัวข้อและปุ่มปิด (ปุ่มปิดจะแสดงเฉพาะตอนล็อกอินแล้ว) -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 id="authTitle" style="margin:0; font-size:18px; color:#111827;">เข้าสู่ระบบ CatfishPro</h3>
+      <button id="closeModalBtn" onclick="closeAuthModal()" style="display:none; background:none; border:none; font-size:22px; cursor:pointer; color:#6b7280;">&times;</button>
+    </div>
 
-  // 2. โหลดข้อมูลผู้ใช้เมื่อเปิดหน้าเว็บ
+    <!-- แท็บสลับ เข้าสู่ระบบ / สร้างบัญชี -->
+    <div style="display:flex; gap:8px; margin-bottom:16px; background:#f3f4f6; padding:4px; border-radius:8px;">
+      <button type="button" id="tabLogin" onclick="switchAuthTab('login')" style="flex:1; padding:8px; border:none; border-radius:6px; background:#14532d; color:#fff; font-weight:bold; cursor:pointer;">เข้าสู่ระบบ</button>
+      <button type="button" id="tabRegister" onclick="switchAuthTab('register')" style="flex:1; padding:8px; border:none; border-radius:6px; background:transparent; color:#374151; font-weight:bold; cursor:pointer;">สร้างบัญชีใหม่</button>
+    </div>
+
+    <!-- ฟอร์มเข้าสู่ระบบ -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ชื่อผู้ใช้ (Username)</label>
+        <input type="text" id="loginUser" required placeholder="กรอกชื่อผู้ใช้" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">รหัสผ่าน (Password)</label>
+        <input type="password" id="loginPass" required placeholder="กรอกรหัสผ่าน" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <button type="submit" id="btnLoginSubmit" style="width:100%; padding:12px; background:#14532d; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">เข้าสู่ระบบ</button>
+    </form>
+
+    <!-- ฟอร์มสร้างบัญชีใหม่ -->
+    <form id="registerForm" onsubmit="handleRegister(event)" style="display:none;">
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ชื่อ-นามสกุล (ที่จะแสดงหน้าเว็บ)</label>
+        <input type="text" id="regFullname" required placeholder="เช่น คุณเบเระ ฟาร์มปลาดุก" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ตำแหน่ง</label>
+        <select id="regRole" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+          <option value="เจ้าของฟาร์ม (Owner)">เจ้าของฟาร์ม (Owner)</option>
+          <option value="ผู้จัดการฟาร์ม (Manager)">ผู้จัดการฟาร์ม (Manager)</option>
+          <option value="พนักงาน (Staff)">พนักงาน (Staff)</option>
+        </select>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ตั้งชื่อผู้ใช้ (Username)</label>
+        <input type="text" id="regUser" required placeholder="ภาษาอังกฤษหรือตัวเลข" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ตั้งรหัสผ่าน (Password)</label>
+        <input type="password" id="regPass" required placeholder="อย่างน้อย 4 ตัวอักษร" style="width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+      </div>
+      <button type="submit" id="btnRegSubmit" style="width:100%; padding:12px; background:#0284c7; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">บันทึกและเข้าสู่ระบบ</button>
+    </form>
+
+    <!-- ปุ่มออกจากระบบ (แสดงเฉพาะตอนล็อกอินแล้ว) -->
+    <div id="logoutSection" style="display:none; margin-top:16px; padding-top:12px; border-top:1px solid #e5e7eb; text-align:center;">
+      <button type="button" onclick="handleLogout()" style="background:none; border:none; color:#dc2626; font-size:13px; font-weight:bold; cursor:pointer;">ออกจากระบบ (Lock หน้าจอ)</button>
+    </div>
+
+  </div>
+</div>
+
+<script>// 1. ตรวจสอบสถานะการล็อกอินเมื่อเปิดหน้าเว็บ เข้าสู้ระบบ
+  // 1. ตรวจสอบสถานะการล็อกอินเมื่อเปิดหน้าเว็บ
   function initUserProfile() {
-    let users = JSON.parse(localStorage.getItem('beroh_users'));
-    if (!users || users.length === 0) {
-      users = [DEFAULT_USER];
-      localStorage.setItem('beroh_users', JSON.stringify(users));
+    const currentUser = JSON.parse(localStorage.getItem('beroh_current_user'));
+    const modal = document.getElementById('authModal');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const logoutSec = document.getElementById('logoutSection');
+
+    if (!currentUser) {
+      // ยังไม่ได้ล็อกอิน -> ล็อกหน้าเว็บไว้ ห้ามปิดหน้าต่าง
+      modal.style.display = 'flex';
+      closeBtn.style.display = 'none';
+      logoutSec.style.display = 'none';
+    } else {
+      // ล็อกอินแล้ว -> ปลดล็อกหน้าเว็บ และอัปเดตชื่อโปรไฟล์
+      modal.style.display = 'none';
+      closeBtn.style.display = 'block';
+      logoutSec.style.display = 'block';
+      updateProfileUI(currentUser);
     }
 
-    let currentUser = JSON.parse(localStorage.getItem('beroh_current_user')) || users[0];
-    updateProfileUI(currentUser);
-  }
-
-  // 3. อัปเดตชื่อและตัวอักษรย่อตรงแถบเมนูด้านล่างซ้ายอัตโนมัติ
-  function updateProfileUI(user) {
-    // ค้นหาข้อความ "คุณสมชาย ใจดี" หรือชื่อเดิมในหน้าเว็บแล้วแทนที่
-    const allElements = document.querySelectorAll('div, span, p, h4, strong');
-    allElements.forEach(el => {
-      if (el.children.length === 0 && el.textContent.includes('คุณสมชาย ใจดี')) {
-        el.textContent = user.fullname;
-      }
-      if (el.children.length === 0 && el.textContent.trim() === 'สช') {
-        // สร้างตัวอักษรย่อ 2 ตัวแรกจากชื่อใหม่ (ตัดคำว่า "คุณ" ออก)
-        const cleanName = user.fullname.replace(/^คุณ/, '').trim();
-        el.textContent = cleanName.substring(0, 2);
-      }
-      if (el.children.length === 0 && el.textContent.includes('เจ้าของฟาร์ม (Owner)')) {
-        el.textContent = user.role;
-      }
-    });
-
-    // ผูกปุ่ม "สลับบัญชี / เข้าสู่ระบบ" ให้กดเปิดหน้าต่างได้
+    // ผูกปุ่ม "สลับบัญชี / เข้าสู่ระบบ" ให้เปิดหน้าต่างได้ตลอดเวลา
     document.querySelectorAll('button, a, div').forEach(btn => {
       if (btn.textContent.includes('สลับบัญชี / เข้าสู่ระบบ')) {
         btn.style.cursor = 'pointer';
-        btn.onclick = openAuthModal;
+        btn.onclick = () => {
+          modal.style.display = 'flex';
+        };
       }
     });
   }
 
-  // 4. เปิด-ปิด และสลับแท็บหน้าต่างล็อกอิน
-  function openAuthModal() {
-    document.getElementById('authModal').style.display = 'flex';
+  // 2. อัปเดตชื่อและตัวอักษรย่อบนหน้าเว็บ
+  function updateProfileUI(user) {
+    const allElements = document.querySelectorAll('div, span, p, h4, strong');
+    allElements.forEach(el => {
+      if (el.children.length === 0 && (el.textContent.includes('คุณสมชาย ใจดี') || el.textContent.includes('น้องเอก พนักงานบ่อ'))) {
+        el.textContent = user.fullname;
+      }
+      if (el.children.length === 0 && (el.textContent.trim() === 'สช' || el.textContent.trim() === 'นอ')) {
+        const cleanName = user.fullname.replace(/^(คุณ|น้อง)/, '').trim();
+        el.textContent = cleanName.substring(0, 2);
+      }
+      if (el.children.length === 0 && (el.textContent.includes('เจ้าของฟาร์ม (Owner)') || el.textContent.includes('พนักงานฟาร์ม (Staff)'))) {
+        el.textContent = user.role;
+      }
+    });
   }
+
   function closeAuthModal() {
-    document.getElementById('authModal').style.display = 'none';
+    const currentUser = JSON.parse(localStorage.getItem('beroh_current_user'));
+    if (currentUser) {
+      document.getElementById('authModal').style.display = 'none';
+    }
   }
+
   function switchAuthTab(tab) {
     const isLogin = tab === 'login';
     document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
     document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
-    document.getElementById('authTitle').textContent = isLogin ? 'เข้าสู่ระบบ' : 'สร้างบัญชีผู้ใช้ใหม่';
+    document.getElementById('authTitle').textContent = isLogin ? 'เข้าสู่ระบบ CatfishPro' : 'สร้างบัญชีผู้ใช้ใหม่';
     
     document.getElementById('tabLogin').style.background = isLogin ? '#14532d' : 'transparent';
     document.getElementById('tabLogin').style.color = isLogin ? '#fff' : '#374151';
@@ -2198,51 +2261,75 @@
     document.getElementById('tabRegister').style.color = !isLogin ? '#fff' : '#374151';
   }
 
-  // 5. จัดการการสร้างบัญชีใหม่
-  function handleRegister(e) {
+  // 3. สมัครสมาชิกผ่านฐานข้อมูล D1 (/api/auth)
+  async function handleRegister(e) {
     e.preventDefault();
-    const fullname = document.getElementById('regFullname').value.trim();
-    const role = document.getElementById('regRole').value;
-    const username = document.getElementById('regUser').value.trim();
-    const password = document.getElementById('regPass').value;
+    const btn = document.getElementById('btnRegSubmit');
+    btn.disabled = true;
+    btn.textContent = 'กำลังบันทึกข้อมูล...';
 
-    let users = JSON.parse(localStorage.getItem('beroh_users')) || [];
-    if (users.some(u => u.username === username)) {
-      alert('ชื่อผู้ใช้ (Username) นี้มีคนใช้แล้ว กรุณาตั้งชื่ออื่นครับ');
-      return;
-    }
+    const payload = {
+      action: 'register',
+      fullname: document.getElementById('regFullname').value.trim(),
+      role: document.getElementById('regRole').value,
+      username: document.getElementById('regUser').value.trim(),
+      password: document.getElementById('regPass').value
+    };
 
-    const newUser = { fullname, role, username, password };
-    users.push(newUser);
-    localStorage.setItem('beroh_users', JSON.stringify(users));
-    localStorage.setItem('beroh_current_user', JSON.stringify(newUser));
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
 
-    alert('สร้างบัญชีและเข้าสู่ระบบสำเร็จ!');
-    closeAuthModal();
-    location.reload();
-  }
-
-  // 6. จัดการการเข้าสู่ระบบ
-  function handleLogin(e) {
-    e.preventDefault();
-    const username = document.getElementById('loginUser').value.trim();
-    const password = document.getElementById('loginPass').value;
-
-    let users = JSON.parse(localStorage.getItem('beroh_users')) || [DEFAULT_USER];
-    const foundUser = users.find(u => u.username === username && u.password === password);
-
-    if (foundUser) {
-      localStorage.setItem('beroh_current_user', JSON.stringify(foundUser));
-      alert('ยินดีต้อนรับ ' + foundUser.fullname);
-      closeAuthModal();
-      location.reload();
-    } else {
-      alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง!');
+      if (!res.ok) {
+        alert(data.error || 'เกิดข้อผิดพลาดในการสร้างบัญชี');
+      } else {
+        localStorage.setItem('beroh_current_user', JSON.stringify(data.user));
+        alert('สร้างบัญชีลงฐานข้อมูลสำเร็จ!');
+        location.reload();
+      }
+    } catch (err) {
+      alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'บันทึกและเข้าสู่ระบบ';
     }
   }
 
-  // เรียกใช้งานทันทีเมื่อโหลดหน้าเว็บเสร็จ
-  window.addEventListener('DOMContentLoaded', initUserProfile);
+  // 4. เข้าสู่ระบบผ่านฐานข้อมูล D1 (/api/auth)
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnLoginSubmit');
+    btn.disabled = true;
+    btn.textContent = 'กำลังตรวจสอบ...';
+
+    const payload = {
+      action: 'login',
+      username: document.getElementById('loginUser').value.trim(),
+      password: document.getElementById('loginPass').value
+    };
+
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        alert(data.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+      } else {
+        localStorage.setItem('beroh_current_user', JSON.stringify(data.user));
+        location.reload();
+      }
+    } catch (err) {
+      alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่');
+    } finally {
+      btn.disabled = false;
 </script>
 
 
