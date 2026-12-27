@@ -2330,6 +2330,17 @@
       alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่');
     } finally {
       btn.disabled = false;
+            btn.textContent = 'เข้าสู่ระบบ';
+    }
+  }
+
+  // 5. ออกจากระบบและล็อกหน้าจอทันที
+  function handleLogout() {
+    localStorage.removeItem('beroh_current_user');
+    location.reload();
+  }
+
+  window.addEventListener('DOMContentLoaded', initUserProfile);
 </script>
 
 
