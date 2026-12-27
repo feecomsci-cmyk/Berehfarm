@@ -2131,5 +2131,120 @@
   </div>
 </div>
 
+  <script> // 1. ตั้งค่าบัญชีเริ่มต้น (แก้ไขชื่อเริ่มต้นตรงนี้ได้)เข้าสู้ระบบ
+  // 1. ตั้งค่าบัญชีเริ่มต้น (แก้ไขชื่อเริ่มต้นตรงนี้ได้)
+  const DEFAULT_USER = {
+    fullname: "คุณเบเระ (Bereh Farm)", // เปลี่ยนจาก คุณสมชาย ใจดี เป็นชื่อของคุณ
+    role: "เจ้าของฟาร์ม (Owner)",
+    username: "admin",
+    password: "1234"
+  };
+
+  // 2. โหลดข้อมูลผู้ใช้เมื่อเปิดหน้าเว็บ
+  function initUserProfile() {
+    let users = JSON.parse(localStorage.getItem('beroh_users'));
+    if (!users || users.length === 0) {
+      users = [DEFAULT_USER];
+      localStorage.setItem('beroh_users', JSON.stringify(users));
+    }
+
+    let currentUser = JSON.parse(localStorage.getItem('beroh_current_user')) || users[0];
+    updateProfileUI(currentUser);
+  }
+
+  // 3. อัปเดตชื่อและตัวอักษรย่อตรงแถบเมนูด้านล่างซ้ายอัตโนมัติ
+  function updateProfileUI(user) {
+    // ค้นหาข้อความ "คุณสมชาย ใจดี" หรือชื่อเดิมในหน้าเว็บแล้วแทนที่
+    const allElements = document.querySelectorAll('div, span, p, h4, strong');
+    allElements.forEach(el => {
+      if (el.children.length === 0 && el.textContent.includes('คุณสมชาย ใจดี')) {
+        el.textContent = user.fullname;
+      }
+      if (el.children.length === 0 && el.textContent.trim() === 'สช') {
+        // สร้างตัวอักษรย่อ 2 ตัวแรกจากชื่อใหม่ (ตัดคำว่า "คุณ" ออก)
+        const cleanName = user.fullname.replace(/^คุณ/, '').trim();
+        el.textContent = cleanName.substring(0, 2);
+      }
+      if (el.children.length === 0 && el.textContent.includes('เจ้าของฟาร์ม (Owner)')) {
+        el.textContent = user.role;
+      }
+    });
+
+    // ผูกปุ่ม "สลับบัญชี / เข้าสู่ระบบ" ให้กดเปิดหน้าต่างได้
+    document.querySelectorAll('button, a, div').forEach(btn => {
+      if (btn.textContent.includes('สลับบัญชี / เข้าสู่ระบบ')) {
+        btn.style.cursor = 'pointer';
+        btn.onclick = openAuthModal;
+      }
+    });
+  }
+
+  // 4. เปิด-ปิด และสลับแท็บหน้าต่างล็อกอิน
+  function openAuthModal() {
+    document.getElementById('authModal').style.display = 'flex';
+  }
+  function closeAuthModal() {
+    document.getElementById('authModal').style.display = 'none';
+  }
+  function switchAuthTab(tab) {
+    const isLogin = tab === 'login';
+    document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
+    document.getElementById('registerForm').style.display = isLogin ? 'none' : 'block';
+    document.getElementById('authTitle').textContent = isLogin ? 'เข้าสู่ระบบ' : 'สร้างบัญชีผู้ใช้ใหม่';
+    
+    document.getElementById('tabLogin').style.background = isLogin ? '#14532d' : 'transparent';
+    document.getElementById('tabLogin').style.color = isLogin ? '#fff' : '#374151';
+    document.getElementById('tabRegister').style.background = !isLogin ? '#0284c7' : 'transparent';
+    document.getElementById('tabRegister').style.color = !isLogin ? '#fff' : '#374151';
+  }
+
+  // 5. จัดการการสร้างบัญชีใหม่
+  function handleRegister(e) {
+    e.preventDefault();
+    const fullname = document.getElementById('regFullname').value.trim();
+    const role = document.getElementById('regRole').value;
+    const username = document.getElementById('regUser').value.trim();
+    const password = document.getElementById('regPass').value;
+
+    let users = JSON.parse(localStorage.getItem('beroh_users')) || [];
+    if (users.some(u => u.username === username)) {
+      alert('ชื่อผู้ใช้ (Username) นี้มีคนใช้แล้ว กรุณาตั้งชื่ออื่นครับ');
+      return;
+    }
+
+    const newUser = { fullname, role, username, password };
+    users.push(newUser);
+    localStorage.setItem('beroh_users', JSON.stringify(users));
+    localStorage.setItem('beroh_current_user', JSON.stringify(newUser));
+
+    alert('สร้างบัญชีและเข้าสู่ระบบสำเร็จ!');
+    closeAuthModal();
+    location.reload();
+  }
+
+  // 6. จัดการการเข้าสู่ระบบ
+  function handleLogin(e) {
+    e.preventDefault();
+    const username = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+
+    let users = JSON.parse(localStorage.getItem('beroh_users')) || [DEFAULT_USER];
+    const foundUser = users.find(u => u.username === username && u.password === password);
+
+    if (foundUser) {
+      localStorage.setItem('beroh_current_user', JSON.stringify(foundUser));
+      alert('ยินดีต้อนรับ ' + foundUser.fullname);
+      closeAuthModal();
+      location.reload();
+    } else {
+      alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง!');
+    }
+  }
+
+  // เรียกใช้งานทันทีเมื่อโหลดหน้าเว็บเสร็จ
+  window.addEventListener('DOMContentLoaded', initUserProfile);
+</script>
+
+
 </body>
 </html>
