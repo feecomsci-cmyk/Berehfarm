@@ -2074,5 +2074,78 @@
       window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
+  <script>
+  // ระบบซิงก์ข้อมูลฟาร์มเข้ากับฐานข้อมูล D1 (/api/data) อัตโนมัติ
+  (function() {
+    let isPullingFromCloud = false;
+
+    // 1. ดึงข้อมูลล่าสุดจากฐานข้อมูล Cloud เมื่อเปิดหน้าเว็บ
+    async function pullFarmDataFromCloud() {
+      try {
+        const res = await fetch('/api/data');
+        if (!res.ok) return;
+        const cloudData = await res.json();
+        
+        if (cloudData && typeof cloudData === 'object') {
+          isPullingFromCloud = true;
+          // หา key หลักที่เว็บ CatfishPro ใช้เก็บข้อมูลบ่อปลาใน localStorage
+          const targetKey = Object.keys(localStorage).find(k => k.includes('catfish') || k.includes('farm')) || 'catfish_pro_data';
+          const currentLocal = localStorage.getItem(targetKey);
+          const cloudStr = JSON.stringify(cloudData);
+
+          if (currentLocal !== cloudStr) {
+            localStorage.setItem(targetKey, cloudStr);
+            location.reload(); // รีเฟรช 1 ครั้งเพื่อแสดงข้อมูลล่าสุดจากฐานข้อมูล
+          }
+          isPullingFromCloud = false;
+        }
+      } catch (err) {
+        console.log('Offline or sync skipped:', err);
+      }
+    }
+
+    // 2. ดักจับการบันทึกข้อมูลลง localStorage แล้วส่งขึ้นฐานข้อมูล Cloud ทันที
+    const originalSetItem = localStorage.setItem;
+    localStorage.setItem = function(key, value) {
+      originalSetItem.apply(this, arguments);
+      
+      // ไม่ส่งซ้ำข้อมูลล็อกอิน และไม่ส่งตอนกำลังดึงข้อมูลลงมา
+      if (!isPullingFromCloud && !key.startsWith('beroh_')) {
+        try {
+          const parsed = JSON.parse(value);
+          if (parsed && typeof parsed === 'object') {
+            fetch('/api/data', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: value
+            }).catch(e => console.error('Cloud push error:', e));
+          }
+        } catch (e) {}
+      }
+    };
+
+    // 3. ผูกปุ่ม "ซิงก์" บนหน้าเว็บให้กดซิงก์ได้ทันที
+    window.addEventListener('DOMContentLoaded', () => {
+      pullFarmDataFromCloud();
+
+      document.querySelectorAll('button, div, span').forEach(el => {
+        if (el.textContent.includes('ซิงก์ข้อมูลเดี๋ยวนี้') || el.textContent.trim().startsWith('ซิงก์ (')) {
+          el.style.cursor = 'pointer';
+          el.addEventListener('click', () => {
+            const targetKey = Object.keys(localStorage).find(k => !k.startsWith('beroh_') && localStorage.getItem(k).startsWith('{'));
+            if (targetKey) {
+              fetch('/api/data', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: localStorage.getItem(targetKey)
+              }).then(() => alert('ซิงก์ข้อมูลฟาร์มขึ้นฐานข้อมูล Cloud เรียบร้อยแล้ว!'));
+            }
+          });
+        }
+      });
+    });
+  })();
+</script>
+
 </body>
 </html>
