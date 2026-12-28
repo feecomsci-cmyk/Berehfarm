@@ -2146,6 +2146,177 @@
     });
   })();
 </script>
+  <!-- หน้าต่าง (Modal) สำหรับแก้ไขข้อมูลย้อนหลัง -->
+<div id="berohEditModal" style="display:none; position:fixed; inset:0; background:rgba(15, 23, 42, 0.7); backdrop-filter:blur(4px); z-index:9998; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#ffffff; border-radius:16px; width:100%; max-width:400px; padding:24px; box-shadow:0 15px 30px rgba(0,0,0,0.2); font-family:sans-serif;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 id="berohEditTitle" style="margin:0; font-size:18px; color:#111827;">แก้ไขข้อมูลรายการ</h3>
+      <button type="button" onclick="closeBerohEdit()" style="background:none; border:none; font-size:22px; cursor:pointer; color:#6b7280;">&times;</button>
+    </div>
+    <form id="berohEditForm" onsubmit="saveBerohEdit(event)">
+      <div id="berohEditFields"></div>
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button type="button" onclick="closeBerohEdit()" style="flex:1; padding:10px; background:#f3f4f6; color:#374151; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">ยกเลิก</button>
+        <button type="submit" style="flex:1; padding:10px; background:#0284c7; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">บันทึกการแก้ไข</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function() {
+    let currentEditContext = null;
+
+    // 1. ค้นหา key หลักที่เก็บข้อมูลฟาร์มใน localStorage
+    function getFarmStateKey() {
+      return Object.keys(localStorage).find(k => !k.startsWith('beroh_') && localStorage.getItem(k).startsWith('{'));
+    }
+
+    // 2. เพิ่มปุ่ม "แก้ไข" ต่อท้ายทุกแถวในตารางประวัติการจับปลา / ให้อาหาร / ปล่อยปลา
+    function injectEditButtons() {
+      const tables = document.querySelectorAll('table');
+      tables.forEach(table => {
+        const headerText = table.querySelector('thead')?.textContent || '';
+        // ตรวจจับตารางจับปลาและยอดขาย (มีคำว่า ลูกค้า และ น้ำหนัก)
+        if (headerText.includes('ลูกค้า') && headerText.includes('น้ำหนัก')) {
+          const headRow = table.querySelector('thead tr');
+          if (headRow && !headRow.querySelector('.beroh-edit-col')) {
+            const th = document.createElement('th');
+            th.className = 'beroh-edit-col';
+            th.textContent = 'จัดการ';
+            th.style.padding = '10px';
+            th.style.textAlign = 'center';
+            headRow.appendChild(th);
+          }
+
+          const rows = table.querySelectorAll('tbody tr');
+          rows.forEach((tr, rowIndex) => {
+            if (tr.children.length > 2 && !tr.querySelector('.beroh-edit-cell')) {
+              const td = document.createElement('td');
+              td.className = 'beroh-edit-cell';
+              td.style.padding = '8px';
+              td.style.textAlign = 'center';
+
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.textContent = '✏️ แก้ไข';
+              btn.style.cssText = 'padding:5px 10px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;';
+              btn.onclick = () => openHarvestEdit(tr, rowIndex);
+
+              td.appendChild(btn);
+              tr.appendChild(td);
+            }
+          });
+        }
+      });
+    }
+
+    // 3. เปิดหน้าต่างแก้ไขข้อมูลการจับปลาและยอดขาย
+    function openHarvestEdit(tr, rowIndex) {
+      const cells = tr.querySelectorAll('td');
+      const dateVal = cells[0]?.textContent.trim() || '';
+      const buyerVal = cells[2]?.textContent.trim() || '';
+      const qtyVal = (cells[3]?.textContent.trim() || '0').replace(/,/g, '');
+      const weightVal = (cells[4]?.textContent.trim() || '0').replace(/,/g, '');
+      const priceVal = (cells[5]?.textContent.trim() || '0').replace(/,/g, '');
+
+      currentEditContext = { type: 'harvest', rowIndex, dateVal, buyerVal, qtyVal, weightVal, priceVal };
+
+      document.getElementById('berohEditTitle').textContent = 'แก้ไขรายการจับปลาและยอดขาย';
+      document.getElementById('berohEditFields').innerHTML = `
+        <div style="margin-bottom:10px;">
+          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">วันที่จับขาย</label>
+          <input type="date" id="editHarvDate" value="${dateVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ลูกค้า / แม่ค้า</label>
+          <input type="text" id="editHarvBuyer" value="${buyerVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">จำนวนที่จับ (ตัว)</label>
+          <input type="number" id="editHarvQty" value="${qtyVal}" min="1" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">น้ำหนักรวม (กก.)</label>
+          <input type="number" step="0.01" id="editHarvWeight" value="${weightVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+        </div>
+        <div style="margin-bottom:10px;">
+          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ราคาขาย/กก. (บาท)</label>
+          <input type="number" step="0.01" id="editHarvPrice" value="${priceVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
+        </div>
+      `;
+
+      document.getElementById('berohEditModal').style.display = 'flex';
+    }
+
+    window.closeBerohEdit = function() {
+      document.getElementById('berohEditModal').style.display = 'none';
+    };
+
+    // 4. บันทึกค่าที่แก้ไขกลับเข้า State หลักของเว็บและซิงก์ขึ้นฐานข้อมูล
+    window.saveBerohEdit = function(e) {
+      e.preventDefault();
+      const stateKey = getFarmStateKey();
+      if (!stateKey) {
+        alert('ไม่พบข้อมูลในระบบ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่');
+        return;
+      }
+
+      const state = JSON.parse(localStorage.getItem(stateKey));
+      const newDate = document.getElementById('editHarvDate').value;
+      const newBuyer = document.getElementById('editHarvBuyer').value.trim();
+      const newQty = Number(document.getElementById('editHarvQty').value);
+      const newWeight = Number(document.getElementById('editHarvWeight').value);
+      const newPrice = Number(document.getElementById('editHarvPrice').value);
+
+      // ค้นหา Array ที่เก็บรายการจับปลา (เช่น harvests หรือ sales)
+      const arrayKeys = Object.keys(state).filter(k => Array.isArray(state[k]));
+      let updated = false;
+
+      for (const arrKey of arrayKeys) {
+        const list = state[arrKey];
+        // จับคู่รายการจากวันที่และน้ำหนักเดิม หรือตำแหน่งแถว
+        const targetItem = list.find(item => 
+          (item.date === currentEditContext.dateVal && Number(item.weight || item.totalWeight) === Number(currentEditContext.weightVal))
+        ) || (arrKey.toLowerCase().includes('harvest') || arrKey.toLowerCase().includes('sale') ? list[currentEditContext.rowIndex] : null);
+
+        if (targetItem && ('weight' in targetItem || 'totalWeight' in targetItem || 'buyer' in targetItem || 'customer' in targetItem)) {
+          if ('date' in targetItem) targetItem.date = newDate;
+          if ('buyer' in targetItem) targetItem.buyer = newBuyer;
+          if ('customer' in targetItem) targetItem.customer = newBuyer;
+          if ('qty' in targetItem) targetItem.qty = newQty;
+          if ('count' in targetItem) targetItem.count = newQty;
+          if ('quantity' in targetItem) targetItem.quantity = newQty;
+          if ('weight' in targetItem) targetItem.weight = newWeight;
+          if ('totalWeight' in targetItem) targetItem.totalWeight = newWeight;
+          if ('pricePerKg' in targetItem) targetItem.pricePerKg = newPrice;
+          if ('price' in targetItem) targetItem.price = newPrice;
+          if ('total' in targetItem) targetItem.total = newWeight * newPrice;
+          if ('revenue' in targetItem) targetItem.revenue = newWeight * newPrice;
+          updated = true;
+          break;
+        }
+      }
+
+      if (updated) {
+        localStorage.setItem(stateKey, JSON.stringify(state));
+        alert('บันทึกการแก้ไขเรียบร้อยแล้ว!');
+        closeBerohEdit();
+        location.reload();
+      } else {
+        alert('ไม่สามารถจับคู่รายการในฐานข้อมูลได้ กรุณาตรวจสอบโครงสร้างข้อมูล');
+      }
+    };
+
+    // คอยตรวจจับเวลาตารางอัปเดตหรือสลับหน้าเมนู เพื่อใส่ปุ่มแก้ไขให้อัตโนมัติ
+    const observer = new MutationObserver(() => injectEditButtons());
+    window.addEventListener('DOMContentLoaded', () => {
+      injectEditButtons();
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  })();
+</script>
+
 
 </body>
 </html>
