@@ -2171,7 +2171,6 @@
       return Object.keys(localStorage).find(k => !k.startsWith('beroh_') && localStorage.getItem(k).startsWith('{'));
     }
 
-    // ค้นหารายการที่ตรงกันใน State หลัก
     function findHarvestItem(state, dateVal, weightVal, rowIndex) {
       const arrayKeys = Object.keys(state).filter(k => Array.isArray(state[k]));
       for (const arrKey of arrayKeys) {
@@ -2188,7 +2187,6 @@
       return null;
     }
 
-    // เพิ่มปุ่ม "✏️ แก้ไข" และ "🗑️ ลบ" ลงในตาราง
     function injectActionButtons() {
       const tables = document.querySelectorAll('table');
       tables.forEach(table => {
@@ -2210,14 +2208,12 @@
               td.className = 'beroh-edit-cell';
               td.style.cssText = 'padding:8px; text-align:center; white-space:nowrap;';
 
-              // ปุ่มแก้ไข
               const btnEdit = document.createElement('button');
               btnEdit.type = 'button';
               btnEdit.textContent = '✏️ แก้ไข';
               btnEdit.style.cssText = 'padding:5px 8px; margin-right:6px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;';
               btnEdit.onclick = () => openHarvestEdit(tr, rowIndex);
 
-              // ปุ่มลบ
               const btnDel = document.createElement('button');
               btnDel.type = 'button';
               btnDel.textContent = '🗑️ ลบ';
@@ -2233,7 +2229,6 @@
       });
     }
 
-    // ฟังก์ชันลบรายการเมื่อกดปุ่ม 🗑️ ลบ
     function deleteHarvestRow(tr, rowIndex) {
       const cells = tr.querySelectorAll('td');
       const dateVal = cells[0]?.textContent.trim() || '';
@@ -2254,8 +2249,8 @@
       const found = findHarvestItem(state, dateVal, weightVal, rowIndex);
 
       if (found) {
-        found.list.splice(found.idx, 1); // ลบรายการออกจาก Array
-        localStorage.setItem(stateKey, JSON.stringify(state)); // บันทึกและซิงก์ขึ้น D1 อัตโนมัติ
+        found.list.splice(found.idx, 1);
+        localStorage.setItem(stateKey, JSON.stringify(state));
         alert('ลบรายการเรียบร้อยแล้ว!');
         location.reload();
       } else {
@@ -2263,7 +2258,6 @@
       }
     }
 
-    // เปิดหน้าต่างแก้ไขข้อมูล
     function openHarvestEdit(tr, rowIndex) {
       const cells = tr.querySelectorAll('td');
       const dateVal = cells[0]?.textContent.trim() || '';
@@ -2305,7 +2299,6 @@
       document.getElementById('berohEditModal').style.display = 'none';
     };
 
-    // บันทึกค่าที่แก้ไข
     window.saveBerohEdit = function(e) {
       e.preventDefault();
       const stateKey = getFarmStateKey();
@@ -2335,8 +2328,13 @@
         if ('totalWeight' in targetItem) targetItem.totalWeight = newWeight;
         if ('pricePerKg' in targetItem) targetItem.pricePerKg = newPrice;
         if ('price' in targetItem) targetItem.price = newPrice;
+        if ('total' in targetItem) targetItem.total = newWeight * newPrice;
+        if ('revenue' in targetItem) targetItem.revenue = newWeight * newPrice;
 
-</script>
+        localStorage.setItem(stateKey, JSON.stringify(state));
+        alert('บันทึกการแก้ไขเรียบร้อยแล้ว!');
+        closeBerohEdit();
+        location.reload();
 
 </body>
 </html>
