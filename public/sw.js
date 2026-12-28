@@ -1,5 +1,6 @@
-const CACHE_NAME = 'catfishpro-v1';
-const ASSETS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'catfishpro-v2';
+const ASSETS = ['/', '/index.html', '/beroh-addon.js', '/manifest.json', '/icon.svg'];
+
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
