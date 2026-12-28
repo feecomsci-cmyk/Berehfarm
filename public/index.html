@@ -2147,9 +2147,7 @@
   })();
 </script>
 
-  <!-- ================= ระบบเสริม CatfishPro (ล็อกอิน + ซิงก์ D1 + แก้ไข/ลบ) ================= -->
-
-<!-- 1. หน้าต่าง เข้าสู่ระบบ / สร้างบัญชีใหม่ -->
+ <!-- ================= ระบบเสริม CatfishPro (ล็อกอิน + ซิงก์ D1 + แก้ไข/ลบ) ================= -->
 <div id="berohAuthModal" style="display:flex; position:fixed; inset:0; background:rgba(15, 23, 42, 0.92); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#ffffff; border-radius:16px; width:100%; max-width:380px; padding:24px; box-shadow:0 20px 35px rgba(0,0,0,0.3); font-family:sans-serif;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -2204,7 +2202,6 @@
   </div>
 </div>
 
-<!-- 2. หน้าต่าง แก้ไขข้อมูลย้อนหลัง -->
 <div id="berohEditModal" style="display:none; position:fixed; inset:0; background:rgba(15, 23, 42, 0.7); backdrop-filter:blur(4px); z-index:9998; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#ffffff; border-radius:16px; width:100%; max-width:400px; padding:24px; box-shadow:0 15px 30px rgba(0,0,0,0.2); font-family:sans-serif;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
@@ -2223,12 +2220,12 @@
 
 <script>
 (function() {
-  /* ==================== ส่วนที่ 1: ระบบล็อกอินและบัญชีผู้ใช้ ==================== */
+  /* 1. ระบบล็อกอิน */
   function initBerohProfile() {
-    const currentUser = JSON.parse(localStorage.getItem('beroh_current_user'));
-    const modal = document.getElementById('berohAuthModal');
-    const closeBtn = document.getElementById('berohCloseModalBtn');
-    const logoutSec = document.getElementById('berohLogoutSec');
+    var currentUser = JSON.parse(localStorage.getItem('beroh_current_user'));
+    var modal = document.getElementById('berohAuthModal');
+    var closeBtn = document.getElementById('berohCloseModalBtn');
+    var logoutSec = document.getElementById('berohLogoutSec');
 
     if (!currentUser) {
       modal.style.display = 'flex';
@@ -2255,7 +2252,7 @@
         el.textContent = user.fullname;
       }
       if (el.children.length === 0 && (el.textContent.trim() === 'สช' || el.textContent.trim() === 'นอ')) {
-        const cleanName = user.fullname.replace(/^(คุณ|น้อง)/, '').trim();
+        var cleanName = user.fullname.replace(/^(คุณ|น้อง)/, '').trim();
         el.textContent = cleanName.substring(0, 2);
       }
       if (el.children.length === 0 && (el.textContent.includes('เจ้าของฟาร์ม (Owner)') || el.textContent.includes('พนักงานฟาร์ม (Staff)'))) {
@@ -2271,7 +2268,7 @@
   };
 
   window.switchBerohTab = function(tab) {
-    const isLogin = tab === 'login';
+    var isLogin = tab === 'login';
     document.getElementById('berohLoginForm').style.display = isLogin ? 'block' : 'none';
     document.getElementById('berohRegisterForm').style.display = isLogin ? 'none' : 'block';
     document.getElementById('berohAuthTitle').textContent = isLogin ? 'เข้าสู่ระบบ CatfishPro' : 'สร้างบัญชีผู้ใช้ใหม่';
@@ -2283,10 +2280,10 @@
 
   window.handleBerohRegister = async function(e) {
     e.preventDefault();
-    const btn = document.getElementById('berohBtnReg');
+    var btn = document.getElementById('berohBtnReg');
     btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
     try {
-      const res = await fetch('/api/auth', {
+      var res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2297,13 +2294,19 @@
           password: document.getElementById('berohRegPass').value.trim()
         })
       });
-      const data = await res.json();
+      var data = await res.json();
       if (!res.ok) alert(data.error || 'สร้างบัญชีไม่สำเร็จ');
       else {
         localStorage.setItem('beroh_current_user', JSON.stringify(data.user));
         location.reload();
       }
     } catch (err) { alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
+    finally { btn.disabled = false; btn.textContent = 'บันทึกและเข้าสู่ระบบ'; }
+  };
+
+  window.handleBerohLogin = async function(e) {
+    e.preventDefault();
+    var btn = document.getElementById('berohBtnLogin');
 
 
 
