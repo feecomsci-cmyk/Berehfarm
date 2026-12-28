@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', function() {
+  // ตั้งชื่อฟาร์มของคุณตรงนี้ (จะเปลี่ยนแทนที่ "ฟาร์มปลาดุกเกษตรรุ่งเรือง" อัตโนมัติ)
+  var FARM_NAME = 'บือเระฟาร์มปลา (Bereh Farm)';
+
   function el(tag, styles, props) {
     var node = document.createElement(tag);
     if (styles) node.style.cssText = styles;
@@ -13,7 +16,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var authBox = el('div', 'background:#fff; border-radius:16px; width:100%; max-width:380px; padding:24px; box-shadow:0 20px 35px rgba(0,0,0,0.3);');
 
   var authHeader = el('div', 'display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;');
-  var authTitle = el('h3', 'margin:0; font-size:18px; color:#111827;', { textContent: 'เข้าสู่ระบบ CatfishPro' });
+  var authTitle = el('h3', 'margin:0; font-size:18px; color:#111827;', { textContent: 'เข้าสู่ระบบ ' + FARM_NAME });
   var closeAuthBtn = el('button', 'display:none; background:none; border:none; font-size:22px; cursor:pointer; color:#6b7280;', { textContent: '×', type: 'button' });
   authHeader.appendChild(authTitle);
   authHeader.appendChild(closeAuthBtn);
@@ -91,26 +94,66 @@ document.addEventListener('DOMContentLoaded', function() {
   editModal.appendChild(editBox);
   document.body.appendChild(editModal);
 
-  /* ================= 3. การทำงานระบบล็อกอิน & เปลี่ยนชื่อ ================= */
+  /* ================= 3. เปลี่ยนชื่อฟาร์ม & จัดการสิทธิ์ตามตำแหน่ง ================= */
   var currentUser = JSON.parse(localStorage.getItem('beroh_current_user'));
+  var isStaff = currentUser && currentUser.role && currentUser.role.includes('Staff');
+
+  function applyBrandingAndPermissions() {
+    // 3.1 เปลี่ยนชื่อฟาร์มด้านบนสุด
+    document.querySelectorAll('div, span, p, h1, h2, h3').forEach(function(node) {
+      if (node.children.length === 0 && node.textContent.includes('ฟาร์มปลาดุกเกษตรรุ่งเรือง')) {
+        node.textContent = node.textContent.replace('ฟาร์มปลาดุกเกษตรรุ่งเรือง', FARM_NAME);
+      }
+    });
+
+    if (!currentUser) return;
+
+    // 3.2 อัปเดตชื่อและตำแหน่งมุมล่างซ้าย และป้ายสิทธิ์มุมขวาบน
+    document.querySelectorAll('div, span, p, h4, strong, button').forEach(function(node) {
+      if (node.children.length === 0) {
+        if (node.textContent.includes('คุณสมชาย ใจดี') || node.textContent.includes('น้องเอก พนักงานบ่อ')) {
+          node.textContent = currentUser.fullname;
+        }
+        if (node.textContent.trim() === 'สช' || node.textContent.trim() === 'นอ') {
+          var clean = currentUser.fullname.replace(/^(คุณ|น้อง)/, '').trim();
+          node.textContent = clean.substring(0, 2);
+        }
+        if (node.textContent.includes('เจ้าของฟาร์ม (Owner)') || node.textContent.includes('พนักงานฟาร์ม (Staff)')) {
+          node.textContent = currentUser.role;
+        }
+        if (node.textContent.trim() === 'Owner' && isStaff) {
+          node.textContent = 'Staff';
+        }
+      }
+    });
+
+    // 3.3 จำกัดสิทธิ์: ถ้าเป็นพนักงาน (Staff) ให้ซ่อนเมนูการเงิน กำไร-ขาดทุน และผู้ดูแล
+    if (isStaff) {
+      var restrictedMenus = [
+        'การเงินและผู้ดูแล',
+        'ต้นทุน & จัดสรรค่าใช้จ่าย',
+        'รายงานกำไร–ขาดทุน',
+        'รายงานกำไร-ขาดทุน',
+        'แจ้งเตือน / ซิงก์ / สิทธิ์'
+      ];
+      document.querySelectorAll('a, button, div, li, span').forEach(function(item) {
+        var txt = item.textContent.trim();
+        if (restrictedMenus.indexOf(txt) !== -1) {
+          // ซ่อนตัวปุ่มเมนู (หรือกล่องเมนูที่ครอบอยู่)
+          var targetToHide = item.closest('a, button, li') || item;
+          targetToHide.style.display = 'none';
+        }
+      });
+    }
+  }
+
   if (!currentUser) {
     authModal.style.display = 'flex';
   } else {
     authModal.style.display = 'none';
     closeAuthBtn.style.display = 'block';
     logoutSec.style.display = 'block';
-    document.querySelectorAll('div, span, p, h4, strong').forEach(function(node) {
-      if (node.children.length === 0 && (node.textContent.includes('คุณสมชาย ใจดี') || node.textContent.includes('น้องเอก พนักงานบ่อ'))) {
-        node.textContent = currentUser.fullname;
-      }
-      if (node.children.length === 0 && (node.textContent.trim() === 'สช' || node.textContent.trim() === 'นอ')) {
-        var clean = currentUser.fullname.replace(/^(คุณ|น้อง)/, '').trim();
-        node.textContent = clean.substring(0, 2);
-      }
-      if (node.children.length === 0 && (node.textContent.includes('เจ้าของฟาร์ม (Owner)') || node.textContent.includes('พนักงานฟาร์ม (Staff)'))) {
-        node.textContent = currentUser.role;
-      }
-    });
+    applyBrandingAndPermissions();
   }
 
   document.querySelectorAll('button, a, div').forEach(function(btn) {
@@ -127,7 +170,7 @@ document.addEventListener('DOMContentLoaded', function() {
   tabLogin.onclick = function() {
     loginForm.style.display = 'block';
     regForm.style.display = 'none';
-    authTitle.textContent = 'เข้าสู่ระบบ CatfishPro';
+    authTitle.textContent = 'เข้าสู่ระบบ ' + FARM_NAME;
     tabLogin.style.background = '#14532d'; tabLogin.style.color = '#fff';
     tabReg.style.background = 'transparent'; tabReg.style.color = '#374151';
   };
@@ -136,46 +179,44 @@ document.addEventListener('DOMContentLoaded', function() {
     loginForm.style.display = 'none';
     regForm.style.display = 'block';
     authTitle.textContent = 'สร้างบัญชีผู้ใช้ใหม่';
-    tabReg.style.background = '#0284c7'; tabReg.style.color = '#fff';
-    tabLogin.style.background = 'transparent'; tabLogin.style.color = '#374151';
-  };
 
-  loginForm.onsubmit = async function(e) {
-    e.preventDefault();
-    btnLogin.disabled = true; btnLogin.textContent = 'กำลังตรวจสอบ...';
-    try {
-      var res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'login',
-          username: document.getElementById('berohLoginUser').value.trim(),
-          password: document.getElementById('berohLoginPass').value.trim()
-        })
-      });
-      var data = await res.json();
-      if (!res.ok) alert(data.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-      else {
-        localStorage.setItem('beroh_current_user', JSON.stringify(data.user));
-        location.reload();
-      }
-    } catch (err) { alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
-    finally { btnLogin.disabled = false; btnLogin.textContent = 'เข้าสู่ระบบ'; }
-  };
-
-  regForm.onsubmit = async function(e) {
-    e.preventDefault();
-    btnReg.disabled = true; btnReg.textContent = 'กำลังบันทึก...';
-    try {
-      var res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'register',
-          fullname: document.getElementById('berohRegFullname').value.trim(),
-          role: document.getElementById('berohRegRole').value,
-
-    username: document.getElementById('berohRegUser').value.trim(),
+  tabReg.style.background = '#0284c7'; tabReg.style.color = '#fff';
+tabLogin.style.background = 'transparent'; tabLogin.style.color = '#374151';
+};
+loginForm.onsubmit = async function(e) {
+e.preventDefault();
+btnLogin.disabled = true; btnLogin.textContent = 'กำลังตรวจสอบ...';
+try {
+var res = await fetch('/api/auth', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+action: 'login',
+username: document.getElementById('berohLoginUser').value.trim(),
+password: document.getElementById('berohLoginPass').value.trim()
+})
+});
+var data = await res.json();
+if (!res.ok) alert(data.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+else {
+localStorage.setItem('beroh_current_user', JSON.stringify(data.user));
+location.reload();
+}
+} catch (err) { alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
+finally { btnLogin.disabled = false; btnLogin.textContent = 'เข้าสู่ระบบ'; }
+};
+regForm.onsubmit = async function(e) {
+e.preventDefault();
+btnReg.disabled = true; btnReg.textContent = 'กำลังบันทึก...';
+try {
+var res = await fetch('/api/auth', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+action: 'register',
+fullname: document.getElementById('berohRegFullname').value.trim(),
+role: document.getElementById('berohRegRole').value,
+username: document.getElementById('berohRegUser').value.trim(),
 password: document.getElementById('berohRegPass').value.trim()
 })
 });
@@ -243,6 +284,7 @@ if (idx !== -1) return { list: list, idx: idx };
 return null;
 }
 function injectButtons() {
+applyBrandingAndPermissions();
 document.querySelectorAll('table').forEach(function(table) {
 var hText = table.querySelector('thead') ? table.querySelector('thead').textContent : '';
 var type = null;
@@ -259,10 +301,13 @@ if (tr.children.length > 2 && !tr.querySelector('.beroh-cell')) {
 var td = el('td', 'padding:8px; text-align:center; white-space:nowrap;', { className: 'beroh-cell' });
 var bEdit = el('button', 'padding:4px 8px; margin-right:4px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;', { type: 'button', textContent: '✏️ แก้ไข' });
 bEdit.onclick = function() { openEdit(type, tr, idx); };
+td.appendChild(bEdit);
+// แสดงปุ่ม "ลบ" เฉพาะเจ้าของฟาร์ม (Owner) และผู้จัดการ (Manager) เท่านั้น
+if (!isStaff) {
 var bDel = el('button', 'padding:4px 8px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;', { type: 'button', textContent: '🗑️ ลบ' });
 bDel.onclick = function() { delRow(type, tr, idx); };
-td.appendChild(bEdit);
 td.appendChild(bDel);
+}
 tr.appendChild(td);
 }
 });
@@ -271,8 +316,7 @@ tr.appendChild(td);
 function delRow(type, tr, idx) {
 var cells = tr.querySelectorAll('td');
 var d = cells[0] ? cells[0].textContent.trim() : '';
-var numCol = type === 'harvest' ? 4 : 4;
-var n = (cells[numCol] ? cells[numCol].textContent.trim() : '0').replace(/,/g, '');
+var n = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
 if (!confirm('ยืนยันการลบรายการวันที่ ' + d + ' หรือไม่?')) return;
 var sk = getFarmStateKey();
 if (!sk) return;
