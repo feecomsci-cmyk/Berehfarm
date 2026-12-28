@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', function() {
-  // ฟังก์ชันช่วยสร้าง Element อย่างปลอดภัย
   function el(tag, styles, props) {
     var node = document.createElement(tag);
     if (styles) node.style.cssText = styles;
@@ -36,7 +35,6 @@ document.addEventListener('DOMContentLoaded', function() {
     return wrap;
   }
 
-  // ฟอร์ม Login
   var loginForm = el('form', 'display:block;');
   loginForm.appendChild(makeInputGroup('ชื่อผู้ใช้ (Username)', 'text', 'กรอกชื่อผู้ใช้', 'berohLoginUser'));
   loginForm.appendChild(makeInputGroup('รหัสผ่าน (Password)', 'password', 'กรอกรหัสผ่าน', 'berohLoginPass'));
@@ -44,7 +42,6 @@ document.addEventListener('DOMContentLoaded', function() {
   loginForm.appendChild(btnLogin);
   authBox.appendChild(loginForm);
 
-  // ฟอร์ม Register
   var regForm = el('form', 'display:none;');
   regForm.appendChild(makeInputGroup('ชื่อ-นามสกุล (ที่จะแสดงหน้าเว็บ)', 'text', 'เช่น คุณซานาฟี', 'berohRegFullname'));
   
@@ -63,7 +60,6 @@ document.addEventListener('DOMContentLoaded', function() {
   regForm.appendChild(btnReg);
   authBox.appendChild(regForm);
 
-  // ปุ่ม Logout
   var logoutSec = el('div', 'display:none; margin-top:16px; padding-top:12px; border-top:1px solid #e5e7eb; text-align:center;');
   var btnLogout = el('button', 'background:none; border:none; color:#dc2626; font-size:13px; font-weight:bold; cursor:pointer;', { textContent: 'ออกจากระบบ (Lock หน้าจอ)', type: 'button' });
   logoutSec.appendChild(btnLogout);
@@ -176,3 +172,5 @@ document.addEventListener('DOMContentLoaded', function() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'register',
+          fullname: document.getElementById('berohRegFullname').value.trim(),
+          role: document.getElementById('berohRegRole').value,
