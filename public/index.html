@@ -2164,177 +2164,169 @@
 </div>
 
 <script>
-  (function() {
-    let currentEditContext = null;
+(function() {
+  let currentEditContext = null;
 
-    function getFarmStateKey() {
-      return Object.keys(localStorage).find(k => !k.startsWith('beroh_') && localStorage.getItem(k).startsWith('{'));
-    }
+  function getFarmStateKey() {
+    return Object.keys(localStorage).find(function(k) {
+      return !k.startsWith('beroh_') && localStorage.getItem(k) && localStorage.getItem(k).startsWith('{');
+    });
+  }
 
-    function findHarvestItem(state, dateVal, weightVal, rowIndex) {
-      const arrayKeys = Object.keys(state).filter(k => Array.isArray(state[k]));
-      for (const arrKey of arrayKeys) {
-        const list = state[arrKey];
-        const idx = list.findIndex(item => 
-          (item.date === dateVal && Number(item.weight || item.totalWeight) === Number(weightVal))
-        );
-        if (idx !== -1) return { arrKey, list, idx };
-        
-        if (arrKey.toLowerCase().includes('harvest') || arrKey.toLowerCase().includes('sale')) {
-          if (list[rowIndex]) return { arrKey, list, idx: rowIndex };
-        }
-      }
-      return null;
-    }
-
-    function injectActionButtons() {
-      const tables = document.querySelectorAll('table');
-      tables.forEach(table => {
-        const headerText = table.querySelector('thead')?.textContent || '';
-        if (headerText.includes('ลูกค้า') && headerText.includes('น้ำหนัก')) {
-          const headRow = table.querySelector('thead tr');
-          if (headRow && !headRow.querySelector('.beroh-edit-col')) {
-            const th = document.createElement('th');
-            th.className = 'beroh-edit-col';
-            th.textContent = 'จัดการ';
-            th.style.cssText = 'padding:10px; text-align:center; white-space:nowrap;';
-            headRow.appendChild(th);
-          }
-
-          const rows = table.querySelectorAll('tbody tr');
-          rows.forEach((tr, rowIndex) => {
-            if (tr.children.length > 2 && !tr.querySelector('.beroh-edit-cell')) {
-              const td = document.createElement('td');
-              td.className = 'beroh-edit-cell';
-              td.style.cssText = 'padding:8px; text-align:center; white-space:nowrap;';
-
-              const btnEdit = document.createElement('button');
-              btnEdit.type = 'button';
-              btnEdit.textContent = '✏️ แก้ไข';
-              btnEdit.style.cssText = 'padding:5px 8px; margin-right:6px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;';
-              btnEdit.onclick = () => openHarvestEdit(tr, rowIndex);
-
-              const btnDel = document.createElement('button');
-              btnDel.type = 'button';
-              btnDel.textContent = '🗑️ ลบ';
-              btnDel.style.cssText = 'padding:5px 8px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;';
-              btnDel.onclick = () => deleteHarvestRow(tr, rowIndex);
-
-              td.appendChild(btnEdit);
-              td.appendChild(btnDel);
-              tr.appendChild(td);
-            }
-          });
-        }
+  function findHarvestItem(state, dateVal, weightVal, rowIndex) {
+    const arrayKeys = Object.keys(state).filter(function(k) { return Array.isArray(state[k]); });
+    for (let i = 0; i < arrayKeys.length; i++) {
+      const arrKey = arrayKeys[i];
+      const list = state[arrKey];
+      const idx = list.findIndex(function(item) {
+        return item.date === dateVal && Number(item.weight || item.totalWeight) === Number(weightVal);
       });
-    }
+      if (idx !== -1) return { arrKey: arrKey, list: list, idx: idx };
 
-    function deleteHarvestRow(tr, rowIndex) {
-      const cells = tr.querySelectorAll('td');
-      const dateVal = cells[0]?.textContent.trim() || '';
-      const pondVal = cells[1]?.textContent.trim() || '';
-      const buyerVal = cells[2]?.textContent.trim() || '';
-      const weightVal = (cells[4]?.textContent.trim() || '0').replace(/,/g, '');
-
-      const isConfirm = confirm(`ยืนยันการลบรายการนี้หรือไม่?\n\n• วันที่: ${dateVal}\n• บ่อ: ${pondVal}\n• ลูกค้า: ${buyerVal} (${weightVal} กก.)`);
-      if (!isConfirm) return;
-
-      const stateKey = getFarmStateKey();
-      if (!stateKey) {
-        alert('ไม่พบข้อมูลในระบบ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่');
-        return;
-      }
-
-      const state = JSON.parse(localStorage.getItem(stateKey));
-      const found = findHarvestItem(state, dateVal, weightVal, rowIndex);
-
-      if (found) {
-        found.list.splice(found.idx, 1);
-        localStorage.setItem(stateKey, JSON.stringify(state));
-        alert('ลบรายการเรียบร้อยแล้ว!');
-        location.reload();
-      } else {
-        alert('ไม่พบรายการที่ต้องการลบในฐานข้อมูล กรุณารีเฟรชหน้าเว็บ');
+      if (arrKey.toLowerCase().includes('harvest') || arrKey.toLowerCase().includes('sale')) {
+        if (list[rowIndex]) return { arrKey: arrKey, list: list, idx: rowIndex };
       }
     }
+    return null;
+  }
 
-    function openHarvestEdit(tr, rowIndex) {
-      const cells = tr.querySelectorAll('td');
-      const dateVal = cells[0]?.textContent.trim() || '';
-      const buyerVal = cells[2]?.textContent.trim() || '';
-      const qtyVal = (cells[3]?.textContent.trim() || '0').replace(/,/g, '');
-      const weightVal = (cells[4]?.textContent.trim() || '0').replace(/,/g, '');
-      const priceVal = (cells[5]?.textContent.trim() || '0').replace(/,/g, '');
+  function injectActionButtons() {
+    const tables = document.querySelectorAll('table');
+    tables.forEach(function(table) {
+      const thead = table.querySelector('thead');
+      const headerText = thead ? thead.textContent : '';
+      if (headerText.includes('ลูกค้า') && headerText.includes('น้ำหนัก')) {
+        const headRow = table.querySelector('thead tr');
+        if (headRow && !headRow.querySelector('.beroh-edit-col')) {
+          const th = document.createElement('th');
+          th.className = 'beroh-edit-col';
+          th.textContent = 'จัดการ';
+          th.style.cssText = 'padding:10px; text-align:center; white-space:nowrap;';
+          headRow.appendChild(th);
+        }
 
-      currentEditContext = { rowIndex, dateVal, buyerVal, qtyVal, weightVal, priceVal };
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach(function(tr, rowIndex) {
+          if (tr.children.length > 2 && !tr.querySelector('.beroh-edit-cell')) {
+            const td = document.createElement('td');
+            td.className = 'beroh-edit-cell';
+            td.style.cssText = 'padding:8px; text-align:center; white-space:nowrap;';
 
-      document.getElementById('berohEditTitle').textContent = 'แก้ไขรายการจับปลาและยอดขาย';
-      document.getElementById('berohEditFields').innerHTML = `
-        <div style="margin-bottom:10px;">
-          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">วันที่จับขาย</label>
-          <input type="date" id="editHarvDate" value="${dateVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
-        </div>
-        <div style="margin-bottom:10px;">
-          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ลูกค้า / แม่ค้า</label>
-          <input type="text" id="editHarvBuyer" value="${buyerVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
-        </div>
-        <div style="margin-bottom:10px;">
-          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">จำนวนที่จับ (ตัว)</label>
-          <input type="number" id="editHarvQty" value="${qtyVal}" min="1" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
-        </div>
-        <div style="margin-bottom:10px;">
-          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">น้ำหนักรวม (กก.)</label>
-          <input type="number" step="0.01" id="editHarvWeight" value="${weightVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
-        </div>
-        <div style="margin-bottom:10px;">
-          <label style="display:block; font-size:13px; margin-bottom:4px; color:#374151;">ราคาขาย/กก. (บาท)</label>
-          <input type="number" step="0.01" id="editHarvPrice" value="${priceVal}" required style="width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;">
-        </div>
-      `;
+            const btnEdit = document.createElement('button');
+            btnEdit.type = 'button';
+            btnEdit.textContent = '✏️ แก้ไข';
+            btnEdit.style.cssText = 'padding:5px 8px; margin-right:6px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;';
+            btnEdit.onclick = function() { openHarvestEdit(tr, rowIndex); };
 
-      document.getElementById('berohEditModal').style.display = 'flex';
+            const btnDel = document.createElement('button');
+            btnDel.type = 'button';
+            btnDel.textContent = '🗑️ ลบ';
+            btnDel.style.cssText = 'padding:5px 8px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;';
+            btnDel.onclick = function() { deleteHarvestRow(tr, rowIndex); };
+
+            td.appendChild(btnEdit);
+            td.appendChild(btnDel);
+            tr.appendChild(td);
+          }
+        });
+      }
+    });
+  }
+
+  function deleteHarvestRow(tr, rowIndex) {
+    const cells = tr.querySelectorAll('td');
+    const dateVal = cells[0] ? cells[0].textContent.trim() : '';
+    const pondVal = cells[1] ? cells[1].textContent.trim() : '';
+    const buyerVal = cells[2] ? cells[2].textContent.trim() : '';
+    const weightVal = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
+
+    if (!confirm('ยืนยันการลบรายการนี้หรือไม่?\n\n• วันที่: ' + dateVal + '\n• บ่อ: ' + pondVal + '\n• ลูกค้า: ' + buyerVal + ' (' + weightVal + ' กก.)')) return;
+
+    const stateKey = getFarmStateKey();
+    if (!stateKey) {
+      alert('ไม่พบข้อมูลในระบบ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่');
+      return;
     }
 
-    window.closeBerohEdit = function() {
-      document.getElementById('berohEditModal').style.display = 'none';
-    };
+    const state = JSON.parse(localStorage.getItem(stateKey));
+    const found = findHarvestItem(state, dateVal, weightVal, rowIndex);
 
-    window.saveBerohEdit = function(e) {
-      e.preventDefault();
-      const stateKey = getFarmStateKey();
-      if (!stateKey) {
-        alert('ไม่พบข้อมูลในระบบ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่');
-        return;
-      }
+    if (found) {
+      found.list.splice(found.idx, 1);
+      localStorage.setItem(stateKey, JSON.stringify(state));
+      alert('ลบรายการเรียบร้อยแล้ว!');
+      location.reload();
+    } else {
+      alert('ไม่พบรายการที่ต้องการลบในฐานข้อมูล');
+    }
+  }
 
-      const state = JSON.parse(localStorage.getItem(stateKey));
-      const newDate = document.getElementById('editHarvDate').value;
-      const newBuyer = document.getElementById('editHarvBuyer').value.trim();
-      const newQty = Number(document.getElementById('editHarvQty').value);
-      const newWeight = Number(document.getElementById('editHarvWeight').value);
-      const newPrice = Number(document.getElementById('editHarvPrice').value);
+  function openHarvestEdit(tr, rowIndex) {
+    const cells = tr.querySelectorAll('td');
+    const dateVal = cells[0] ? cells[0].textContent.trim() : '';
+    const buyerVal = cells[2] ? cells[2].textContent.trim() : '';
+    const qtyVal = (cells[3] ? cells[3].textContent.trim() : '0').replace(/,/g, '');
+    const weightVal = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
+    const priceVal = (cells[5] ? cells[5].textContent.trim() : '0').replace(/,/g, '');
 
-      const found = findHarvestItem(state, currentEditContext.dateVal, currentEditContext.weightVal, currentEditContext.rowIndex);
+    currentEditContext = { rowIndex: rowIndex, dateVal: dateVal, buyerVal: buyerVal, qtyVal: qtyVal, weightVal: weightVal, priceVal: priceVal };
 
-      if (found) {
-        const targetItem = found.list[found.idx];
-        if ('date' in targetItem) targetItem.date = newDate;
-        if ('buyer' in targetItem) targetItem.buyer = newBuyer;
-        if ('customer' in targetItem) targetItem.customer = newBuyer;
-        if ('qty' in targetItem) targetItem.qty = newQty;
-        if ('count' in targetItem) targetItem.count = newQty;
-        if ('quantity' in targetItem) targetItem.quantity = newQty;
-        if ('weight' in targetItem) targetItem.weight = newWeight;
-        if ('totalWeight' in targetItem) targetItem.totalWeight = newWeight;
-        if ('pricePerKg' in targetItem) targetItem.pricePerKg = newPrice;
-        if ('price' in targetItem) targetItem.price = newPrice;
-        if ('total' in targetItem) targetItem.total = newWeight * newPrice;
-        if ('revenue' in targetItem) targetItem.revenue = newWeight * newPrice;
+    document.getElementById('berohEditTitle').textContent = 'แก้ไขรายการจับปลาและยอดขาย';
+    document.getElementById('berohEditFields').innerHTML =
+      '<div style="margin-bottom:10px;"><label style="display:block;font-size:13px;margin-bottom:4px;">วันที่จับขาย</label><input type="date" id="editHarvDate" value="' + dateVal + '" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;"></div>' +
+      '<div style="margin-bottom:10px;"><label style="display:block;font-size:13px;margin-bottom:4px;">ลูกค้า / แม่ค้า</label><input type="text" id="editHarvBuyer" value="' + buyerVal + '" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;"></div>' +
+      '<div style="margin-bottom:10px;"><label style="display:block;font-size:13px;margin-bottom:4px;">จำนวนที่จับ (ตัว)</label><input type="number" id="editHarvQty" value="' + qtyVal + '" min="1" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;"></div>' +
+      '<div style="margin-bottom:10px;"><label style="display:block;font-size:13px;margin-bottom:4px;">น้ำหนักรวม (กก.)</label><input type="number" step="0.01" id="editHarvWeight" value="' + weightVal + '" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;"></div>' +
+      '<div style="margin-bottom:10px;"><label style="display:block;font-size:13px;margin-bottom:4px;">ราคาขาย/กก. (บาท)</label><input type="number" step="0.01" id="editHarvPrice" value="' + priceVal + '" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;"></div>';
 
-        localStorage.setItem(stateKey, JSON.stringify(state));
-        alert('บันทึกการแก้ไขเรียบร้อยแล้ว!');
-        closeBerohEdit();
-        location.reload();
+    document.getElementById('berohEditModal').style.display = 'flex';
+  }
+
+  window.closeBerohEdit = function() {
+    document.getElementById('berohEditModal').style.display = 'none';
+  };
+
+  window.saveBerohEdit = function(e) {
+    e.preventDefault();
+    const stateKey = getFarmStateKey();
+    if (!stateKey) {
+      alert('ไม่พบข้อมูลในระบบ กรุณารีเฟรชหน้าเว็บแล้วลองใหม่');
+      return;
+    }
+
+    const state = JSON.parse(localStorage.getItem(stateKey));
+    const newDate = document.getElementById('editHarvDate').value;
+    const newBuyer = document.getElementById('editHarvBuyer').value.trim();
+    const newQty = Number(document.getElementById('editHarvQty').value);
+    const newWeight = Number(document.getElementById('editHarvWeight').value);
+    const newPrice = Number(document.getElementById('editHarvPrice').value);
+
+    const found = findHarvestItem(state, currentEditContext.dateVal, currentEditContext.weightVal, currentEditContext.rowIndex);
+
+    if (found) {
+      const targetItem = found.list[found.idx];
+      if ('date' in targetItem) targetItem.date = newDate;
+      if ('buyer' in targetItem) targetItem.buyer = newBuyer;
+      if ('customer' in targetItem) targetItem.customer = newBuyer;
+      if ('qty' in targetItem) targetItem.qty = newQty;
+      if ('count' in targetItem) targetItem.count = newQty;
+      if ('quantity' in targetItem) targetItem.quantity = newQty;
+      if ('weight' in targetItem) targetItem.weight = newWeight;
+      if ('totalWeight' in targetItem) targetItem.totalWeight = newWeight;
+      if ('pricePerKg' in targetItem) targetItem.pricePerKg = newPrice;
+      if ('price' in targetItem) targetItem.price = newPrice;
+      if ('total' in targetItem) targetItem.total = newWeight * newPrice;
+      if ('revenue' in targetItem) targetItem.revenue = newWeight * newPrice;
+
+      localStorage.setItem(stateKey, JSON.stringify(state));
+      alert('บันทึกการแก้ไขเรียบร้อยแล้ว!');
+      closeBerohEdit();
+      location.reload();
+    } else {
+      alert('ไม่สามารถจับคู่รายการในฐานข้อมูลได้ กรุณารีเฟรชหน้าเว็บ');
+    }
+  };
+
 
 </body>
 </html>
