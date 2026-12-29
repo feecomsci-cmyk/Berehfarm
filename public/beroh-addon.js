@@ -346,28 +346,33 @@ fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/jso
     return null;
   }
 
-  // บันทึกข้อมูลลง localStorage + ส่งขึ้น D1 + อัปเดตหน้าจอโดยไม่เปลี่ยนหน้า
+    // บันทึกข้อมูลลง localStorage + ส่งขึ้น D1 + โหลดข้อมูลใหม่และเปิดหน้าเดิมอัตโนมัติ
   function saveAndStayOnPage(sk, st, tr, newRowValues) {
     var jsonStr = JSON.stringify(st);
     localStorage.setItem(sk, jsonStr);
+
+    // จำชื่อเมนูหน้าที่กำลังเปิดอยู่ปัจจุบันไว้
+    var activeBtn = document.querySelector('aside button.active, aside a.active, nav button.active, nav a.active, [aria-current="page"]');
+    if (!activeBtn) {
+      document.querySelectorAll('aside button, aside a, nav button, nav a').forEach(function(b) {
+        var bg = window.getComputedStyle(b).backgroundColor;
+        if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && !b.textContent.includes('สลับบัญชี')) {
+          activeBtn = b;
+        }
+      });
+    }
+    if (activeBtn) {
+      sessionStorage.setItem('beroh_return_tab', activeBtn.textContent.trim());
+    }
+
+    // ส่งข้อมูลขึ้นฐานข้อมูล D1 ก่อนแล้วค่อยรีโหลดหน้าเพื่ออัปเดตตัวแปรใน RAM ของแอปหลัก
     fetch('/api/data', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: jsonStr
-    }).catch(function() {});
-
-    // อัปเดตข้อความในแถวตารางบนหน้าจอทันที
-    if (tr && newRowValues) {
-      var cells = tr.querySelectorAll('td');
-      Object.keys(newRowValues).forEach(function(cellIdx) {
-        if (cells[cellIdx]) cells[cellIdx].textContent = newRowValues[cellIdx];
-      });
-    }
-
-    // กระตุ้นให้ระบบหลักคำนวณยอดรวมใหม่โดยไม่ต้องโหลดหน้าใหม่
-    window.dispatchEvent(new Event('storage'));
-    var activeNav = document.querySelector('nav a.active, aside button.active, [aria-current="page"]');
-    if (activeNav) activeNav.click();
+    }).catch(function() {}).finally(function() {
+      location.reload();
+    });
   }
 
   var observer = null;
