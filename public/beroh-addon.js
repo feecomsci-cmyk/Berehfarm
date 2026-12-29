@@ -271,146 +271,247 @@ fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/jso
 } catch (e) {}
 }
 };
-/* ================= 5. ปุ่ม แก้ไข และ ลบ ในตารางประวัติ (แก้จุดค้าง Infinite Loop แล้ว) ================= */
-var editCtx = null;
-function findRecord(state, type, dateVal, numVal, rowIndex) {
-var keys = Object.keys(state).filter(function(k) { return Array.isArray(state[k]); });
-for (var i = 0; i < keys.length; i++) {
-var kl = keys[i].toLowerCase();
-var list = state[keys[i]];
-var match = (type === 'harvest' && (kl.includes('harvest') || kl.includes('sale'))) ||
-(type === 'feed' && kl.includes('feed')) ||
-(type === 'stock' && (kl.includes('stock') || kl.includes('release') || kl.includes('fingerling')));
-if (match && list[rowIndex]) return { list: list, idx: rowIndex };
-var idx = list.findIndex(function(item) {
-var n = Number(item.weight || item.totalWeight || item.amount || item.kg || item.qty || item.count || 0);
-return item.date === dateVal && n === Number(numVal);
-});
-if (idx !== -1) return { list: list, idx: idx };
-}
-return null;
-}
-var observer = null;
-var injectTimer = null;
-function injectButtons() {
-// หยุดการเฝ้าดูชั่วคราวขณะแก้ไขหน้าเว็บ เพื่อไม่ให้เกิด Infinite Loop
-if (observer) observer.disconnect();
-applyBrandingAndPermissions();
-document.querySelectorAll('table').forEach(function(table) {
-var firstRow = table.querySelector('tr');
-var hText = firstRow ? firstRow.textContent : '';
-var type = null;
-if (hText.includes('น้ำหนัก') && (hText.includes('ลูกค้า') || hText.includes('ผู้ซื้อ') || hText.includes('ยอดขาย'))) {
-type = 'harvest';
-} else if (hText.includes('ปริมาณ') && (hText.includes('มื้อ') || hText.includes('ประเภท') || hText.includes('อาหาร'))) {
-type = 'feed';
-} else if (hText.includes('สายพันธุ์') || hText.includes('แหล่งที่มา') || hText.includes('ลูกปลา')) {
-type = 'stock';
-}
-if (!type) return;
-if (firstRow && !firstRow.querySelector('.beroh-col')) {
-firstRow.appendChild(el('th', 'padding:10px; text-align:center; white-space:nowrap;', { className: 'beroh-col', textContent: 'จัดการ' }));
-}
-var bodyRows = table.querySelectorAll('tbody tr');
-if (bodyRows.length === 0) {
-bodyRows = Array.from(table.querySelectorAll('tr')).slice(1);
-}
-bodyRows.forEach(function(tr, idx) {
-if (tr.children.length > 2 && !tr.querySelector('.beroh-cell') && !tr.textContent.includes('ยังไม่มีข้อมูล')) {
-var td = el('td', 'padding:8px; text-align:center; white-space:nowrap;', { className: 'beroh-cell' });
-var bEdit = el('button', 'padding:4px 8px; margin-right:4px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;', { type: 'button', textContent: '✏️ แก้ไข' });
-bEdit.onclick = function() { openEdit(type, tr, idx); };
-td.appendChild(bEdit);
-if (!isStaff) {
-var bDel = el('button', 'padding:4px 8px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;', { type: 'button', textContent: '🗑️ ลบ' });
-bDel.onclick = function() { delRow(type, tr, idx); };
-td.appendChild(bDel);
-}
-tr.appendChild(td);
-}
-});
-});
-// เปิดการเฝ้าดูกลับมาอีกครั้ง
-if (observer) {
-observer.observe(document.body, { childList: true, subtree: true });
-}
-}
-function delRow(type, tr, idx) {
-var cells = tr.querySelectorAll('td');
-var d = cells[0] ? cells[0].textContent.trim() : '';
-var n = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
-if (!confirm('ยืนยันการลบรายการวันที่ ' + d + ' หรือไม่?')) return;
-var sk = getFarmStateKey();
-if (!sk) return;
-var st = JSON.parse(localStorage.getItem(sk));
-var f = findRecord(st, type, d, n, idx);
-if (f) {
-f.list.splice(f.idx, 1);
-localStorage.setItem(sk, JSON.stringify(st));
-alert('ลบรายการเรียบร้อยแล้ว!');
-location.reload();
-}
-}
-function openEdit(type, tr, idx) {
-var cells = tr.querySelectorAll('td');
-var d = cells[0] ? cells[0].textContent.trim() : '';
-editFields.innerHTML = '';
-function addInp(lbl, id, tp, val, stp) {
-var div = el('div', 'margin-bottom:10px;');
-div.appendChild(el('label', 'display:block; font-size:13px; margin-bottom:4px; color:#374151;', { textContent: lbl }));
-var i = el('input', 'width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;', { type: tp, id: id, value: val, required: true });
-if (stp) i.step = stp;
-div.appendChild(i);
-editFields.appendChild(div);
-}
-if (type === 'harvest') {
-var buyer = cells[2] ? cells[2].textContent.trim() : '';
-var qty = (cells[3] ? cells[3].textContent.trim() : '0').replace(/,/g, '');
-var w = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
-var p = (cells[5] ? cells[5].textContent.trim() : '0').replace(/,/g, '');
-editCtx = { type: 'harvest', idx: idx, d: d, n: w };
-editTitle.textContent = 'แก้ไขรายการจับปลาและยอดขาย';
-addInp('วันที่จับขาย', 'edDate', 'date', d);
-addInp('ลูกค้า / แม่ค้า', 'edBuyer', 'text', buyer);
-addInp('จำนวนที่จับ (ตัว)', 'edQty', 'number', qty, '1');
-addInp('น้ำหนักรวม (กก.)', 'edWeight', 'number', w, '0.01');
-addInp('ราคาขาย/กก. (บาท)', 'edPrice', 'number', p, '0.01');
-} else if (type === 'feed') {
-var kg = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
-var tot = (cells[5] ? cells[5].textContent.trim() : '0').replace(/[,฿]/g, '');
-var p = Number(kg) > 0 ? (Number(tot) / Number(kg)).toFixed(2) : 0;
-editCtx = { type: 'feed', idx: idx, d: d, n: kg };
-editTitle.textContent = 'แก้ไขประวัติการให้อาหาร';
-addInp('วันที่ให้อาหาร', 'edDate', 'date', d);
-addInp('ปริมาณอาหาร (กก.)', 'edKg', 'number', kg, '0.01');
-addInp('ราคา/กก. (บาท)', 'edPrice', 'number', p, '0.01');
-} else if (type === 'stock') {
-var qty = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
-var p = (cells[5] ? cells[5].textContent.trim() : '0').replace(/[,฿]/g, '');
-editCtx = { type: 'stock', idx: idx, d: d, n: qty };
-editTitle.textContent = 'แก้ไขประวัติการปล่อยลูกปลา';
-addInp('วันที่ปล่อยปลา', 'edDate', 'date', d);
-addInp('จำนวนลูกปลา (ตัว)', 'edQty', 'number', qty, '1');
-addInp('ราคา/ตัว (บาท)', 'edPrice', 'number', p, '0.01');
-}
-editModal.style.display = 'flex';
-}
-closeEditBtn.onclick = function() { editModal.style.display = 'none'; };
-cancelEditBtn.onclick = function() { editModal.style.display = 'none'; };
-editForm.onsubmit = function(e) {
-e.preventDefault();
-var sk = getFarmStateKey();
-if (!sk) return;
-var st = JSON.parse(localStorage.getItem(sk));
-var f = findRecord(st, editCtx.type, editCtx.d, editCtx.n, editCtx.idx);
-if (f) {
-var it = f.list[f.idx];
-if ('date' in it) it.date = document.getElementById('edDate').value;
+  /* ================= 5. ปุ่ม แก้ไข และ ลบ ในตารางประวัติ (อัปเดตจริง + อยู่หน้าเดิม) ================= */
+  var editCtx = null;
+
+  // ค้นหา Key ของข้อมูลฟาร์มใน localStorage ที่ใหญ่ที่สุดและเป็น JSON Object
+  function getFarmStateKey() {
+    var bestKey = null;
+    var maxLen = 0;
+    Object.keys(localStorage).forEach(function(k) {
+      if (k.startsWith('beroh_')) return;
+      var val = localStorage.getItem(k);
+      if (val && val.trim().startsWith('{') && val.length > maxLen) {
+        try {
+          var parsed = JSON.parse(val);
+          if (parsed && typeof parsed === 'object') {
+            bestKey = k;
+            maxLen = val.length;
+          }
+        } catch (e) {}
+      }
+    });
+    return bestKey;
+  }
+
+  // ค้นหา Array ข้อมูลแบบเจาะลึกทุกชั้นของ Object
+  function collectArrays(obj, path, results) {
+    if (!obj || typeof obj !== 'object') return;
+    if (Array.isArray(obj)) {
+      results.push({ key: path, list: obj });
+      return;
+    }
+    Object.keys(obj).forEach(function(k) {
+      collectArrays(obj[k], k, results);
+    });
+  }
+
+  function findRecord(state, type, dateVal, numVal, rowIndex) {
+    var allArrays = [];
+    collectArrays(state, '', allArrays);
+    var targetNum = Number(String(numVal).replace(/,/g, '')) || 0;
+
+    // 1. ค้นหาแบบตรงทั้งวันที่และตัวเลข (แม่นยำที่สุด)
+    for (var i = 0; i < allArrays.length; i++) {
+      var list = allArrays[i].list;
+      var idx = list.findIndex(function(item) {
+        if (!item || typeof item !== 'object') return false;
+        var d = String(item.date || item.createdAt || item.day || '').trim();
+        if (d !== dateVal && !d.includes(dateVal)) return false;
+        var vals = Object.values(item).map(function(v) { return Number(v); });
+        return vals.indexOf(targetNum) !== -1;
+      });
+      if (idx !== -1) return { list: list, idx: idx };
+    }
+
+    // 2. ค้นหาจากชื่อหมวดหมู่ + ลำดับแถวในตาราง
+    for (var j = 0; j < allArrays.length; j++) {
+      var kl = allArrays[j].key.toLowerCase();
+      var list2 = allArrays[j].list;
+      var match = (type === 'harvest' && (kl.includes('harvest') || kl.includes('sale') || kl.includes('catch'))) ||
+                  (type === 'feed' && kl.includes('feed')) ||
+                  (type === 'stock' && (kl.includes('stock') || kl.includes('release') || kl.includes('fingerling') || kl.includes('fish')));
+      if (match && list2[rowIndex]) return { list: list2, idx: rowIndex };
+    }
+
+    // 3. ค้นหาเฉพาะวันที่ที่ตรงกัน
+    for (var m = 0; m < allArrays.length; m++) {
+      var list3 = allArrays[m].list;
+      var idx3 = list3.findIndex(function(item) {
+        return item && typeof item === 'object' && String(item.date || '').trim() === dateVal;
+      });
+      if (idx3 !== -1) return { list: list3, idx: idx3 };
+    }
+
+    return null;
+  }
+
+  // บันทึกข้อมูลลง localStorage + ส่งขึ้น D1 + อัปเดตหน้าจอโดยไม่เปลี่ยนหน้า
+  function saveAndStayOnPage(sk, st, tr, newRowValues) {
+    var jsonStr = JSON.stringify(st);
+    localStorage.setItem(sk, jsonStr);
+    fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: jsonStr
+    }).catch(function() {});
+
+    // อัปเดตข้อความในแถวตารางบนหน้าจอทันที
+    if (tr && newRowValues) {
+      var cells = tr.querySelectorAll('td');
+      Object.keys(newRowValues).forEach(function(cellIdx) {
+        if (cells[cellIdx]) cells[cellIdx].textContent = newRowValues[cellIdx];
+      });
+    }
+
+    // กระตุ้นให้ระบบหลักคำนวณยอดรวมใหม่โดยไม่ต้องโหลดหน้าใหม่
+    window.dispatchEvent(new Event('storage'));
+    var activeNav = document.querySelector('nav a.active, aside button.active, [aria-current="page"]');
+    if (activeNav) activeNav.click();
+  }
+
+  var observer = null;
+  var injectTimer = null;
+
+  function injectButtons() {
+    if (observer) observer.disconnect();
+
+    applyBrandingAndPermissions();
+
+    document.querySelectorAll('table').forEach(function(table) {
+      var firstRow = table.querySelector('tr');
+      var hText = firstRow ? firstRow.textContent : '';
+      var type = null;
+
+      if (hText.includes('น้ำหนัก') && (hText.includes('ลูกค้า') || hText.includes('ผู้ซื้อ') || hText.includes('ยอดขาย'))) {
+        type = 'harvest';
+      } else if (hText.includes('ปริมาณ') && (hText.includes('มื้อ') || hText.includes('ประเภท') || hText.includes('อาหาร'))) {
+        type = 'feed';
+      } else if (hText.includes('สายพันธุ์') || hText.includes('แหล่งที่มา') || hText.includes('ลูกปลา')) {
+        type = 'stock';
+      }
+      if (!type) return;
+
+      if (firstRow && !firstRow.querySelector('.beroh-col')) {
+        firstRow.appendChild(el('th', 'padding:10px; text-align:center; white-space:nowrap;', { className: 'beroh-col', textContent: 'จัดการ' }));
+      }
+
+      var bodyRows = table.querySelectorAll('tbody tr');
+      if (bodyRows.length === 0) {
+        bodyRows = Array.from(table.querySelectorAll('tr')).slice(1);
+      }
+
+      bodyRows.forEach(function(tr, idx) {
+        if (tr.children.length > 2 && !tr.querySelector('.beroh-cell') && !tr.textContent.includes('ยังไม่มีข้อมูล')) {
+          var td = el('td', 'padding:8px; text-align:center; white-space:nowrap;', { className: 'beroh-cell' });
+          var bEdit = el('button', 'padding:4px 8px; margin-right:4px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;', { type: 'button', textContent: '✏️ แก้ไข' });
+          bEdit.onclick = function() { openEdit(type, tr, idx); };
+          td.appendChild(bEdit);
+
+          if (!isStaff) {
+            var bDel = el('button', 'padding:4px 8px; background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;', { type: 'button', textContent: '🗑️ ลบ' });
+            bDel.onclick = function() { delRow(type, tr, idx); };
+            td.appendChild(bDel);
+          }
+
+          tr.appendChild(td);
+        }
+      });
+    });
+
+    if (observer) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function delRow(type, tr, idx) {
+    var cells = tr.querySelectorAll('td');
+    var d = cells[0] ? cells[0].textContent.trim() : '';
+    var n = (cells[4] ? cells[4].textContent.trim() : '0').replace(/[,฿]/g, '');
+    if (!confirm('ยืนยันการลบรายการวันที่ ' + d + ' หรือไม่?')) return;
+
+    var sk = getFarmStateKey();
+    if (!sk) { alert('ไม่พบฐานข้อมูลในเครื่อง'); return; }
+    var st = JSON.parse(localStorage.getItem(sk));
+    var f = findRecord(st, type, d, n, idx);
+
+    if (f) {
+      f.list.splice(f.idx, 1);
+      tr.remove(); // ลบแถวออกจากหน้าจอทันทีโดยไม่เปลี่ยนหน้า
+      saveAndStayOnPage(sk, st, null, null);
+    } else {
+      alert('ไม่พบข้อมูลรายการนี้ในฐานข้อมูล (วันที่: ' + d + ')');
+    }
+  }
+
+  function openEdit(type, tr, idx) {
+    var cells = tr.querySelectorAll('td');
+    var d = cells[0] ? cells[0].textContent.trim() : '';
+    editFields.innerHTML = '';
+
+    function addInp(lbl, id, tp, val, stp) {
+      var div = el('div', 'margin-bottom:10px;');
+      div.appendChild(el('label', 'display:block; font-size:13px; margin-bottom:4px; color:#374151;', { textContent: lbl }));
+      var i = el('input', 'width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;', { type: tp, id: id, value: val, required: true });
+      if (stp) i.step = stp;
+      div.appendChild(i);
+      editFields.appendChild(div);
+    }
+
+    if (type === 'harvest') {
+      var buyer = cells[2] ? cells[2].textContent.trim() : '';
+      var qty = (cells[3] ? cells[3].textContent.trim() : '0').replace(/,/g, '');
+      var w = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
+      var p = (cells[5] ? cells[5].textContent.trim() : '0').replace(/[,฿]/g, '');
+      editCtx = { type: 'harvest', tr: tr, idx: idx, d: d, n: w };
+      editTitle.textContent = 'แก้ไขรายการจับปลาและยอดขาย';
+      addInp('วันที่จับขาย', 'edDate', 'date', d);
+      addInp('ลูกค้า / แม่ค้า', 'edBuyer', 'text', buyer);
+      addInp('จำนวนที่จับ (ตัว)', 'edQty', 'number', qty, '1');
+      addInp('น้ำหนักรวม (กก.)', 'edWeight', 'number', w, '0.01');
+      addInp('ราคาขาย/กก. (บาท)', 'edPrice', 'number', p, '0.01');
+    } else if (type === 'feed') {
+      var kg = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
+      var tot = (cells[5] ? cells[5].textContent.trim() : '0').replace(/[,฿]/g, '');
+      var p = Number(kg) > 0 ? (Number(tot) / Number(kg)).toFixed(2) : 0;
+      editCtx = { type: 'feed', tr: tr, idx: idx, d: d, n: kg };
+      editTitle.textContent = 'แก้ไขประวัติการให้อาหาร';
+      addInp('วันที่ให้อาหาร', 'edDate', 'date', d);
+      addInp('ปริมาณอาหาร (กก.)', 'edKg', 'number', kg, '0.01');
+      addInp('ราคา/กก. (บาท)', 'edPrice', 'number', p, '0.01');
+    } else if (type === 'stock') {
+      var qty = (cells[4] ? cells[4].textContent.trim() : '0').replace(/,/g, '');
+      var p = (cells[5] ? cells[5].textContent.trim() : '0').replace(/[,฿]/g, '');
+      editCtx = { type: 'stock', tr: tr, idx: idx, d: d, n: qty };
+      editTitle.textContent = 'แก้ไขประวัติการปล่อยลูกปลา';
+      addInp('วันที่ปล่อยปลา', 'edDate', 'date', d);
+      addInp('จำนวนลูกปลา (ตัว)', 'edQty', 'number', qty, '1');
+      addInp('ราคา/ตัว (บาท)', 'edPrice', 'number', p, '0.01');
+    }
+    editModal.style.display = 'flex';
+  }
+
+  closeEditBtn.onclick = function() { editModal.style.display = 'none'; };
+  cancelEditBtn.onclick = function() { editModal.style.display = 'none'; };
+
+  editForm.onsubmit = function(e) {
+    e.preventDefault();
+    var sk = getFarmStateKey();
+    if (!sk) { alert('ไม่พบฐานข้อมูลในเครื่อง'); return; }
+    var st = JSON.parse(localStorage.getItem(sk));
+    var f = findRecord(st, editCtx.type, editCtx.d, editCtx.n, editCtx.idx);
+
+    if (f) {
+      var it = f.list[f.idx];
+      var newDate = document.getElementById('edDate').value;
+      if ('date' in it) it.date = newDate;
+      var rowUpdates = { 0: newDate };
 if (editCtx.type === 'harvest') {
 var b = document.getElementById('edBuyer').value.trim();
 var q = Number(document.getElementById('edQty').value);
 var w = Number(document.getElementById('edWeight').value);
 var p = Number(document.getElementById('edPrice').value);
+var tot = w * p;
 if ('buyer' in it) it.buyer = b;
 if ('customer' in it) it.customer = b;
 if ('qty' in it) it.qty = q;
@@ -420,39 +521,51 @@ if ('weight' in it) it.weight = w;
 if ('totalWeight' in it) it.totalWeight = w;
 if ('pricePerKg' in it) it.pricePerKg = p;
 if ('price' in it) it.price = p;
-if ('total' in it) it.total = w * p;
-if ('revenue' in it) it.revenue = w * p;
+if ('total' in it) it.total = tot;
+if ('revenue' in it) it.revenue = tot;
+rowUpdates[2] = b;
+rowUpdates[3] = q.toLocaleString();
+rowUpdates[4] = w.toLocaleString();
+rowUpdates[5] = p.toLocaleString();
+if (editCtx.tr.querySelectorAll('td')[6]) rowUpdates[6] = tot.toLocaleString();
 } else if (editCtx.type === 'feed') {
 var kg = Number(document.getElementById('edKg').value);
 var p = Number(document.getElementById('edPrice').value);
+var tot = kg * p;
 if ('kg' in it) it.kg = kg;
 if ('amount' in it) it.amount = kg;
 if ('weight' in it) it.weight = kg;
 if ('pricePerKg' in it) it.pricePerKg = p;
 if ('price' in it) it.price = p;
-if ('total' in it) it.total = kg * p;
-if ('cost' in it) it.cost = kg * p;
+if ('total' in it) it.total = tot;
+if ('cost' in it) it.cost = tot;
+rowUpdates[4] = kg.toLocaleString();
+rowUpdates[5] = tot.toLocaleString();
 } else if (editCtx.type === 'stock') {
 var q = Number(document.getElementById('edQty').value);
 var p = Number(document.getElementById('edPrice').value);
+var tot = q * p;
 if ('qty' in it) it.qty = q;
 if ('count' in it) it.count = q;
 if ('quantity' in it) it.quantity = q;
 if ('pricePerFish' in it) it.pricePerFish = p;
 if ('price' in it) it.price = p;
-if ('total' in it) it.total = q * p;
-if ('cost' in it) it.cost = q * p;
+if ('total' in it) it.total = tot;
+if ('cost' in it) it.cost = tot;
+rowUpdates[4] = q.toLocaleString();
+rowUpdates[5] = p.toLocaleString();
+if (editCtx.tr.querySelectorAll('td')[6]) rowUpdates[6] = tot.toLocaleString();
 }
-localStorage.setItem(sk, JSON.stringify(st));
-alert('บันทึกการแก้ไขเรียบร้อยแล้ว!');
 editModal.style.display = 'none';
-location.reload();
+saveAndStayOnPage(sk, st, editCtx.tr, rowUpdates);
+} else {
+alert('ไม่พบข้อมูลรายการนี้ในฐานข้อมูล (วันที่: ' + editCtx.d + ')');
 }
 };
-// ตั้งค่า Observer แบบมีตัวหน่วงเวลา 150ms ป้องกันเว็บค้าง
 observer = new MutationObserver(function() {
 clearTimeout(injectTimer);
 injectTimer = setTimeout(injectButtons, 150);
 });
 injectButtons();
 });
+
