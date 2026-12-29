@@ -157,10 +157,14 @@ document.addEventListener('DOMContentLoaded', function() {
     applyBrandingAndPermissions();
   }
 
-  document.querySelectorAll('button, a, div').forEach(function(btn) {
-    if (btn.textContent.includes('สลับบัญชี / เข้าสู่ระบบ')) {
-      btn.style.cursor = 'pointer';
-      btn.onclick = function() { authModal.style.display = 'flex'; };
+   document.querySelectorAll('button, a, div, span').forEach(function(btn) {
+    if (btn.children.length === 0 && btn.textContent.trim() === 'สลับบัญชี / เข้าสู่ระบบ') {
+      var targetBtn = btn.closest('button, a') || btn;
+      targetBtn.style.cursor = 'pointer';
+      targetBtn.onclick = function(e) {
+        e.stopPropagation();
+        authModal.style.display = 'flex';
+      };
     }
   });
 
