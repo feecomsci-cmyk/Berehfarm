@@ -752,7 +752,7 @@
                     <th class="py-3 px-2 rounded-l-lg">รหัส/ชื่อบ่อ</th>
                     <th class="py-3 px-2">รอบการเลี้ยง</th>
                     <th class="py-3 px-2">วันที่ปล่อย</th>
-                    <th class="py-3 px-2 text-right">อายุ (วัน)</th>
+                    <th class="py-3 px-2 text-right">อายุ (เดือน / 4 เดือน)</th>
                     <th class="py-3 px-2 text-right">ปล่อยเริ่มต้น</th>
                     <th class="py-3 px-2 text-right">ตายสะสม</th>
                     <th class="py-3 px-2 text-right">จับแล้ว</th>
@@ -1651,6 +1651,7 @@
         $('dashboardPondCards').innerHTML = activeMetrics.map(m => {
           const pType = inferPondType(m.pond);
           const capText = Number(m.pond.capacity) > 0 ? `ความจุ ${fmtNum(m.pond.capacity)} ตัว` : '';
+          const age = getCycleAgeInfo(m.cycle);
           return `
           <div class="p-4 rounded-2xl bg-farm-bg border border-emerald-900/10 space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -1662,6 +1663,19 @@
                 <div class="text-[11px] text-slate-500 mt-1">${escapeHTML(pType)}${capText ? ` • ${capText}` : ''}</div>
               </div>
               <span class="text-[11px] font-semibold text-farm-aqua shrink-0">${escapeHTML(m.cycle.name)}</span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-emerald-900/5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-heading font-semibold text-farm-dark">อายุ ${age.monthsDecimal} เดือน <span class="text-slate-400 font-normal">/ เป้า 4 เดือน</span></span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-heading font-semibold ${age.stage.cls}">${age.stage.label}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full transition-all ${age.stage.barCls}" style="width:${age.progressPct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-500">
+                <span>${age.monthsText} (${age.ageDays} วัน)${age.isStockingStart ? '' : ' • นับจากวันเปิดรอบ'}</span>
+                <span class="font-heading font-semibold ${age.isOverdue ? 'text-rose-600' : 'text-farm-dark'}">${age.progressPct}%</span>
+              </div>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center">
               <div class="bg-white rounded-xl p-2">
@@ -2109,10 +2123,50 @@
       }
 
       function getGrowthStage(ageDays) {
-        if (ageDays < 30) return { label: 'ระยะอนุบาล', cls: 'bg-sky-100 text-sky-800' };
-        if (ageDays < 60) return { label: 'ระยะเร่งโต', cls: 'bg-cyan-100 text-cyan-800' };
-        if (ageDays < 90) return { label: 'ระยะขุน', cls: 'bg-emerald-100 text-emerald-800' };
-        return { label: 'พร้อมจับขาย', cls: 'bg-amber-100 text-amber-800' };
+        if (ageDays <= 30) return { label: 'เดือนที่ 1 • ระยะอนุบาล', cls: 'bg-sky-100 text-sky-800', barCls: 'bg-farm-aqua' };
+        if (ageDays <= 60) return { label: 'เดือนที่ 2 • ระยะเร่งโต', cls: 'bg-cyan-100 text-cyan-800', barCls: 'bg-farm-aqua' };
+        if (ageDays <= 90) return { label: 'เดือนที่ 3 • ระยะขุน', cls: 'bg-emerald-100 text-emerald-800', barCls: 'bg-emerald-500' };
+        if (ageDays <= 120) return { label: 'เดือนที่ 4 • พร้อมจับขาย', cls: 'bg-amber-100 text-amber-800', barCls: 'bg-amber-500' };
+        return { label: 'ครบกำหนด 4 เดือน+ • ควรจับขาย', cls: 'bg-rose-100 text-rose-700 border border-rose-200', barCls: 'bg-rose-500' };
+      }
+
+      function formatAgeInfo(ageDays) {
+        const safeDays = Math.max(0, Math.round(Number(ageDays) || 0));
+        const monthsDecimal = (safeDays / 30).toFixed(1);
+        const wholeMonths = Math.floor(safeDays / 30);
+        const remDays = safeDays % 30;
+        let monthsText;
+        if (wholeMonths === 0) monthsText = `${remDays} วัน`;
+        else if (remDays === 0) monthsText = `${wholeMonths} เดือน`;
+        else monthsText = `${wholeMonths} เดือน ${remDays} วัน`;
+        const progressPct = Math.min(100, Math.round((safeDays / 120) * 100));
+        const isOverdue = safeDays > 120;
+        return {
+          ageDays: safeDays,
+          monthsDecimal,
+          wholeMonths,
+          remDays,
+          monthsText,
+          progressPct,
+          isOverdue,
+          stage: getGrowthStage(safeDays)
+        };
+      }
+
+      function getCycleAgeInfo(cycle) {
+        const stDates = (db.stockings || [])
+          .filter(s => s && s.cycleId === cycle.id && s.date)
+          .map(s => String(s.date).slice(0, 10))
+          .sort();
+        const isStockingStart = stDates.length > 0;
+        const startDate = isStockingStart ? stDates[0] : (cycle.startDate || '');
+        const endDateRef = (cycle.status === 'closed' && cycle.endDate) ? cycle.endDate : exportDateStamp();
+        const ageDays = startDate ? calcDaysBetween(startDate, endDateRef) : 0;
+        return {
+          startDate: startDate || '-',
+          isStockingStart,
+          ...formatAgeInfo(ageDays)
+        };
       }
 
       function getFsFilters() {
@@ -2131,14 +2185,7 @@
 
       function getFarmingCycleSummary(cycle) {
         const m = getCycleMetrics(cycle.id);
-        const stDates = db.stockings
-          .filter(s => s.cycleId === cycle.id && s.date)
-          .map(s => String(s.date).slice(0, 10))
-          .sort();
-        const stockingDate = stDates.length ? stDates[0] : (cycle.startDate || '');
-        const endDateRef = (cycle.status === 'closed' && cycle.endDate) ? cycle.endDate : exportDateStamp();
-        const ageDays = stockingDate ? calcDaysBetween(stockingDate, endDateRef) : 0;
-        const stage = getGrowthStage(ageDays);
+        const ageInfo = getCycleAgeInfo(cycle);
 
         const totalOutputKg = m.totalHarvestWeightKg + (cycle.status === 'active' ? m.estBiomassKg : 0);
         const fcr = totalOutputKg > 0 ? m.totalFeedKg / totalOutputKg : null;
@@ -2149,9 +2196,11 @@
         return {
           pond: m.pond,
           cycle,
-          stockingDate: stockingDate || '-',
-          ageDays,
-          stage,
+          stockingDate: ageInfo.startDate,
+          isStockingStart: ageInfo.isStockingStart,
+          ageDays: ageInfo.ageDays,
+          ageInfo,
+          stage: ageInfo.stage,
           initialFish: m.initialFish,
           deadFish: m.deadFish,
           harvestedFish: m.harvestedFish,
@@ -2238,6 +2287,8 @@
         const count = rows.length;
         const avgAgeDays = count ? Math.round(rows.reduce((s, r) => s + r.ageDays, 0) / count) : 0;
         const maxAgeDays = count ? Math.max(...rows.map(r => r.ageDays)) : 0;
+        const avgAge = formatAgeInfo(avgAgeDays);
+        const maxAge = formatAgeInfo(maxAgeDays);
         const sumInitial = rows.reduce((s, r) => s + r.initialFish, 0);
         const sumDead = rows.reduce((s, r) => s + r.deadFish, 0);
         const sumHarvested = rows.reduce((s, r) => s + r.harvestedFish, 0);
@@ -2264,7 +2315,7 @@
         const sumRecFeedKg = rows.reduce((s, r) => s + r.recommendedFeedKg, 0);
 
         return {
-          count, avgAgeDays, maxAgeDays, stage: getGrowthStage(maxAgeDays),
+          count, avgAgeDays, maxAgeDays, avgAge, maxAge, stage: maxAge.stage,
           sumInitial, sumDead, sumHarvested, sumRemaining, avgSurvivalRate,
           latestAvgWeightG, sumBiomassKg,
           sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg
@@ -2285,7 +2336,8 @@
           `📅 วันที่: ${exportDateStamp()}`,
           `🔎 ตัวกรอง: ${pondLabel} | สถานะ: ${statusLabel} (${agg.count} รอบ)`,
           '━━━━━━━━━━━━━━',
-          `⏱️ อายุการเลี้ยง: เฉลี่ย ${agg.avgAgeDays} วัน / สูงสุด ${agg.maxAgeDays} วัน (${agg.stage.label})`,
+          `⏱️ อายุการเลี้ยง: เฉลี่ย ${agg.avgAge.monthsDecimal} เดือน / สูงสุด ${agg.maxAge.monthsDecimal} เดือน (เป้า 4 เดือน • ${agg.maxAge.progressPct}%)`,
+          `📍 ระยะสูงสุด: ${agg.stage.label}`,
           `🐠 ปลาคงเหลือรวม: ${fmtNum(agg.sumRemaining)} ตัว (รอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}%)`,
           `⚖️ น้ำหนักเฉลี่ยล่าสุด: ${fmtNum(agg.latestAvgWeightG)} ก./ตัว (รวมประเมิน ${fmtNum(agg.sumBiomassKg, 1)} กก.)`,
           `🥣 อาหารสะสม: ${fmtNum(agg.sumFeedKg, 1)} กก. | FCR: ${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}`,
@@ -2298,7 +2350,7 @@
         } else {
           rows.forEach(r => {
             lines.push(
-              `• ${r.pond.code} (${r.cycle.name}) — อายุ ${r.ageDays} วัน [${r.stage.label}]`,
+              `• ${r.pond.code} (${r.cycle.name}) — อายุ ${r.ageInfo.monthsDecimal} เดือน (${r.ageInfo.monthsText} / เป้า 4 เดือน • ${r.ageInfo.progressPct}%) [${r.stage.label}]`,
               `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | เฉลี่ย ${fmtNum(r.avgWeightG)} ก.`,
               `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
             );
@@ -2314,10 +2366,11 @@
 
         const csvRows = [[
           'รหัสบ่อ', 'ชื่อบ่อ', 'รอบการเลี้ยง', 'สถานะรอบ', 'วันที่ปล่อย',
-          'อายุ (วัน)', 'ระยะการเลี้ยง', 'ปล่อยเริ่มต้น (ตัว)', 'ตายสะสม (ตัว)',
-          'จับแล้ว (ตัว)', 'คงเหลือ (ตัว)', 'อัตรารอด (%)', 'น้ำหนักเฉลี่ย (กรัม)',
-          'น้ำหนักประเมินคงเหลือ (กก.)', 'อาหารทั่วไป (กก.)', 'อาหารหัวปลา (กก.)',
-          'อาหารรวม (กก.)', 'FCR', 'อาหารแนะนำต่อวัน 3% (กก.)'
+          'อายุ (เดือน / เป้า 4 เดือน)', 'อายุ (วัน)', 'ความคืบหน้าเทียบ 4 เดือน (%)', 'ระยะการเลี้ยง',
+          'ปล่อยเริ่มต้น (ตัว)', 'ตายสะสม (ตัว)', 'จับแล้ว (ตัว)', 'คงเหลือ (ตัว)',
+          'อัตรารอด (%)', 'น้ำหนักเฉลี่ย (กรัม)', 'น้ำหนักประเมินคงเหลือ (กก.)',
+          'อาหารทั่วไป (กก.)', 'อาหารหัวปลา (กก.)', 'อาหารรวม (กก.)',
+          'FCR', 'อาหารแนะนำต่อวัน 3% (กก.)'
         ]];
 
         rows.forEach(r => {
@@ -2327,7 +2380,9 @@
             r.cycle.name,
             r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว',
             r.stockingDate,
+            `${r.ageInfo.monthsDecimal} เดือน (${r.ageInfo.monthsText})`,
             r.ageDays,
+            r.ageInfo.progressPct,
             r.stage.label,
             r.initialFish,
             r.deadFish,
@@ -2346,11 +2401,11 @@
 
         csvRows.push([
           'รวมทั้งหมด', '', `${agg.count} รอบ`, '', '',
-          agg.avgAgeDays, agg.stage.label, agg.sumInitial, agg.sumDead,
-          agg.sumHarvested, agg.sumRemaining, Number(agg.avgSurvivalRate.toFixed(2)),
-          agg.latestAvgWeightG, Number(agg.sumBiomassKg.toFixed(2)),
-          Number(agg.sumRegFeedKg.toFixed(2)), Number(agg.sumHeadFeedKg.toFixed(2)),
-          Number(agg.sumFeedKg.toFixed(2)),
+          `เฉลี่ย ${agg.avgAge.monthsDecimal} เดือน`, agg.avgAgeDays, agg.avgAge.progressPct, agg.stage.label,
+          agg.sumInitial, agg.sumDead, agg.sumHarvested, agg.sumRemaining,
+          Number(agg.avgSurvivalRate.toFixed(2)), agg.latestAvgWeightG,
+          Number(agg.sumBiomassKg.toFixed(2)), Number(agg.sumRegFeedKg.toFixed(2)),
+          Number(agg.sumHeadFeedKg.toFixed(2)), Number(agg.sumFeedKg.toFixed(2)),
           agg.overallFcr != null ? Number(agg.overallFcr.toFixed(2)) : '',
           Number(agg.sumRecFeedKg.toFixed(2))
         ]);
@@ -2397,13 +2452,19 @@
         }
 
         $('fsSummaryCards').innerHTML = `
-          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-xs text-slate-500">อายุการเลี้ยงเฉลี่ย / สูงสุด</div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${agg.stage.cls}">${agg.count ? agg.stage.label : '-'}</span>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs text-slate-500">อายุการเลี้ยง (เป้าสูงสุด 4 เดือน)</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold shrink-0 ${agg.stage.cls}">${agg.count ? agg.stage.label : '-'}</span>
             </div>
-            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${agg.avgAgeDays} / ${agg.maxAgeDays} วัน</div>
-            <div class="text-[11px] text-slate-400 mt-1">คำนวณจากวันปล่อยปลาแรกของแต่ละรอบ</div>
+            <div class="font-heading font-bold text-lg sm:text-xl text-farm-dark">${agg.avgAge.monthsDecimal} / ${agg.maxAge.monthsDecimal} เดือน</div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full transition-all ${agg.maxAge.stage.barCls}" style="width:${agg.maxAge.progressPct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>เฉลี่ย ${agg.avgAgeDays} วัน • สูงสุด ${agg.maxAgeDays} วัน</span>
+              <span class="font-heading font-semibold ${agg.maxAge.isOverdue ? 'text-rose-600' : 'text-farm-dark'}">${agg.maxAge.progressPct}%</span>
+            </div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
             <div class="text-xs text-slate-500">ปลาคงเหลือรวม / อัตรารอด</div>
@@ -2432,10 +2493,17 @@
               <div class="font-medium">${escapeHTML(r.cycle.name)}</div>
               <span class="text-[10px] px-1.5 py-0.5 rounded ${r.cycle.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</span>
             </td>
-            <td class="py-3 px-2 text-slate-600">${escapeHTML(r.stockingDate)}</td>
-            <td class="py-3 px-2 text-right">
-              <div class="font-heading font-bold text-farm-dark">${r.ageDays}</div>
-              <span class="text-[10px] px-1.5 py-0.5 rounded ${r.stage.cls}">${r.stage.label}</span>
+            <td class="py-3 px-2 text-slate-600">
+              <div>${escapeHTML(r.stockingDate)}</div>
+              ${r.isStockingStart ? '' : '<div class="text-[10px] text-slate-400">จากวันเปิดรอบ</div>'}
+            </td>
+            <td class="py-3 px-2 text-right min-w-[165px]">
+              <div class="font-heading font-bold text-farm-dark">${r.ageInfo.monthsDecimal} เดือน <span class="text-[10px] text-slate-400 font-normal">/ 4</span></div>
+              <div class="text-[10px] text-slate-500">${r.ageInfo.monthsText} (${r.ageDays} วัน • ${r.ageInfo.progressPct}%)</div>
+              <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden mt-1">
+                <div class="h-full rounded-full ${r.stage.barCls}" style="width:${r.ageInfo.progressPct}%"></div>
+              </div>
+              <span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded ${r.stage.cls}">${r.stage.label}</span>
             </td>
             <td class="py-3 px-2 text-right">${fmtNum(r.initialFish)}</td>
             <td class="py-3 px-2 text-right text-rose-600">${fmtNum(r.deadFish)}</td>
@@ -2455,7 +2523,10 @@
           $('fsTableFoot').innerHTML = rows.length ? `
             <tr>
               <td class="py-3 px-2 text-farm-dark" colspan="3">รวมทั้งหมด (${agg.count} รอบ)</td>
-              <td class="py-3 px-2 text-right">${agg.avgAgeDays} (เฉลี่ย)</td>
+              <td class="py-3 px-2 text-right">
+                <div>เฉลี่ย ${agg.avgAge.monthsDecimal} เดือน</div>
+                <div class="text-[10px] text-slate-500 font-normal">${agg.avgAgeDays} วัน (${agg.avgAge.progressPct}% ของ 4 เดือน)</div>
+              </td>
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumInitial)}</td>
               <td class="py-3 px-2 text-right text-rose-600">${fmtNum(agg.sumDead)}</td>
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumHarvested)}</td>
