@@ -75,38 +75,16 @@ export async function onRequestPost(context) {
   }
 
   const action = typeof body.action === "string" ? body.action.trim() : "";
-  const fullname = typeof body.fullname === "string" ? body.fullname.trim() : "";
-  const role = typeof body.role === "string" ? body.role.trim() : "";
   const username = typeof body.username === "string" ? body.username.trim() : "";
   const password = typeof body.password === "string" ? body.password.trim() : "";
 
   try {
-    // 3. กรณีสมัครสมาชิก (สร้างบัญชีใหม่)
+    // 3. ปิดระบบสมัครสมาชิก (ไม่อนุญาตให้สร้างบัญชีเองจากภายนอก)
     if (action === "register") {
-      if (!fullname || !role || !username || !password) {
-        return jsonResponse({ error: "กรุณากรอกข้อมูลให้ครบทุกช่อง (ชื่อ-นามสกุล, ตำแหน่ง, ชื่อผู้ใช้ และรหัสผ่าน)" }, 400);
-      }
-      if (password.length < 4) {
-        return jsonResponse({ error: "รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร" }, 400);
-      }
-
-      const existing = await env.DB.prepare("SELECT id FROM users WHERE username = ?")
-        .bind(username)
-        .first();
-
-      if (existing) {
-        return jsonResponse({ error: "ชื่อผู้ใช้ (Username) นี้มีคนใช้แล้ว" }, 400);
-      }
-
-      const passwordHash = await hashPassword(password);
-
-      await env.DB.prepare(
-        "INSERT INTO users (fullname, role, username, password) VALUES (?, ?, ?, ?)"
-      )
-        .bind(fullname, role, username, passwordHash)
-        .run();
-
-      return jsonResponse({ success: true, user: { fullname, role, username } });
+      return jsonResponse(
+        { error: "ระบบปิดการสมัครสมาชิกด้วยตนเองแล้ว กรุณาติดต่อผู้ดูแลระบบ" },
+        403
+      );
     }
 
     // 4. กรณีเข้าสู่ระบบ (Login)
@@ -123,7 +101,7 @@ export async function onRequestPost(context) {
 
       if (!user) {
         return jsonResponse(
-          { error: `ไม่พบชื่อผู้ใช้ "${username}" ในฐานข้อมูล (กรุณากดแท็บ 'สร้างบัญชีใหม่' เพื่อสมัครก่อน)` },
+          { error: `ไม่พบชื่อผู้ใช้ "${username}" ในฐานข้อมูล กรุณาติดต่อผู้ดูแลระบบ` },
           401
         );
       }
@@ -149,9 +127,6 @@ export async function onRequestPost(context) {
 
     return jsonResponse({ error: "Invalid action" }, 400);
   } catch (err) {
-    if (String(err.message || "").includes("UNIQUE constraint failed")) {
-      return jsonResponse({ error: "ชื่อผู้ใช้ (Username) นี้มีคนใช้แล้ว" }, 400);
-    }
     return jsonResponse({ error: "Database Error: " + err.message }, 500);
   }
 }

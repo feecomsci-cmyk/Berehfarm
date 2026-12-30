@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  /* ================= 1. สร้างหน้าต่าง ล็อกอิน / สมัครสมาชิก ================= */
+  /* ================= 1. สร้างหน้าต่าง เข้าสู่ระบบ ================= */
   var authModal = el('div', 'display:flex; position:fixed; inset:0; background:rgba(15,23,42,0.92); backdrop-filter:blur(8px); z-index:9999; align-items:center; justify-content:center; padding:16px; font-family:sans-serif;', { id: 'berohAuthModal' });
   var authBox = el('div', 'background:#fff; border-radius:16px; width:100%; max-width:380px; padding:24px; box-shadow:0 20px 35px rgba(0,0,0,0.3);');
 
@@ -55,13 +55,6 @@ document.addEventListener('DOMContentLoaded', function() {
   authHeader.appendChild(authTitle);
   authHeader.appendChild(closeAuthBtn);
   authBox.appendChild(authHeader);
-
-  var tabWrap = el('div', 'display:flex; gap:8px; margin-bottom:16px; background:#f3f4f6; padding:4px; border-radius:8px;');
-  var tabLogin = el('button', 'flex:1; padding:8px; border:none; border-radius:6px; background:#14532d; color:#fff; font-weight:bold; cursor:pointer;', { textContent: 'เข้าสู่ระบบ', type: 'button' });
-  var tabReg = el('button', 'flex:1; padding:8px; border:none; border-radius:6px; background:transparent; color:#374151; font-weight:bold; cursor:pointer;', { textContent: 'สร้างบัญชีใหม่', type: 'button' });
-  tabWrap.appendChild(tabLogin);
-  tabWrap.appendChild(tabReg);
-  authBox.appendChild(tabWrap);
 
   function makeInputGroup(labelText, type, placeholder, id) {
     var wrap = el('div', 'margin-bottom:12px;');
@@ -78,24 +71,6 @@ document.addEventListener('DOMContentLoaded', function() {
   var btnLogin = el('button', 'width:100%; padding:12px; background:#14532d; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:4px;', { textContent: 'เข้าสู่ระบบ', type: 'submit' });
   loginForm.appendChild(btnLogin);
   authBox.appendChild(loginForm);
-
-  var regForm = el('form', 'display:none;');
-  regForm.appendChild(makeInputGroup('ชื่อ-นามสกุล (ที่จะแสดงหน้าเว็บ)', 'text', 'เช่น คุณซานาฟี', 'berohRegFullname'));
-
-  var roleWrap = el('div', 'margin-bottom:12px;');
-  roleWrap.appendChild(el('label', 'display:block; font-size:13px; margin-bottom:4px; color:#374151;', { textContent: 'ตำแหน่ง' }));
-  var roleSel = el('select', 'width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; box-sizing:border-box;', { id: 'berohRegRole' });
-  ['เจ้าของฟาร์ม (Owner)', 'ผู้จัดการฟาร์ม (Manager)', 'พนักงาน (Staff)'].forEach(function(r) {
-    roleSel.appendChild(el('option', '', { value: r, textContent: r }));
-  });
-  roleWrap.appendChild(roleSel);
-  regForm.appendChild(roleWrap);
-
-  regForm.appendChild(makeInputGroup('ตั้งชื่อผู้ใช้ (Username)', 'text', 'ภาษาอังกฤษหรือตัวเลข', 'berohRegUser'));
-  regForm.appendChild(makeInputGroup('ตั้งรหัสผ่าน (Password)', 'password', 'อย่างน้อย 4 ตัวอักษร', 'berohRegPass'));
-  var btnReg = el('button', 'width:100%; padding:12px; background:#0284c7; color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:4px;', { textContent: 'บันทึกและเข้าสู่ระบบ', type: 'submit' });
-  regForm.appendChild(btnReg);
-  authBox.appendChild(regForm);
 
   var logoutSec = el('div', 'display:none; margin-top:16px; padding-top:12px; border-top:1px solid #e5e7eb; text-align:center;');
   var btnLogout = el('button', 'background:none; border:none; color:#dc2626; font-size:13px; font-weight:bold; cursor:pointer;', { textContent: 'ออกจากระบบ (Lock หน้าจอ)', type: 'button' });
@@ -199,22 +174,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   };
 
-  tabLogin.onclick = function() {
-    loginForm.style.display = 'block';
-    regForm.style.display = 'none';
-    authTitle.textContent = 'เข้าสู่ระบบ ' + FARM_NAME;
-    tabLogin.style.background = '#14532d'; tabLogin.style.color = '#fff';
-    tabReg.style.background = 'transparent'; tabReg.style.color = '#374151';
-  };
-
-  tabReg.onclick = function() {
-    loginForm.style.display = 'none';
-    regForm.style.display = 'block';
-    authTitle.textContent = 'สร้างบัญชีผู้ใช้ใหม่';
-    tabReg.style.background = '#0284c7'; tabReg.style.color = '#fff';
-    tabLogin.style.background = 'transparent'; tabLogin.style.color = '#374151';
-  };
-
   loginForm.onsubmit = async function(e) {
     e.preventDefault();
     btnLogin.disabled = true;
@@ -242,38 +201,6 @@ document.addEventListener('DOMContentLoaded', function() {
     } finally {
       btnLogin.disabled = false;
       btnLogin.textContent = 'เข้าสู่ระบบ';
-    }
-  };
-
-  regForm.onsubmit = async function(e) {
-    e.preventDefault();
-    btnReg.disabled = true;
-    btnReg.textContent = 'กำลังบันทึก...';
-    try {
-      var res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'register',
-          fullname: document.getElementById('berohRegFullname').value.trim(),
-          role: document.getElementById('berohRegRole').value,
-          username: document.getElementById('berohRegUser').value.trim(),
-          password: document.getElementById('berohRegPass').value.trim()
-        })
-      });
-      var data = await res.json();
-      if (!res.ok) {
-        alert(data.error || 'สร้างบัญชีไม่สำเร็จ');
-      } else {
-        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(data.user));
-        sessionStorage.removeItem(SYNC_RELOADED_KEY);
-        location.reload();
-      }
-    } catch (err) {
-      alert('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้');
-    } finally {
-      btnReg.disabled = false;
-      btnReg.textContent = 'บันทึกและเข้าสู่ระบบ';
     }
   };
 
