@@ -224,6 +224,10 @@
                   <i data-lucide="scale" class="w-4 h-4"></i>
                   <span>บันทึกจับขาย</span>
                 </button>
+                <button type="button" data-go-view="pnl" data-owner-only="true" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-heading font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                  <span>รายงานยอดขาย/ต้นทุน</span>
+                </button>
               </div>
             </div>
           </div>
@@ -667,31 +671,71 @@
           </div>
         </section>
 
-        <!-- ==================== MODULE 6: PROFIT & LOSS REPORT ==================== -->
+        <!-- ==================== MODULE 6: PROFIT & LOSS / ACCOUNTING REPORT ==================== -->
         <section id="view-pnl" class="view-section hidden space-y-5 view-enter">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h2 class="font-heading font-bold text-lg text-farm-dark">รายงานกำไร–ขาดทุน (Profit & Loss)</h2>
-              <p class="text-xs text-slate-500">คำนวณอัตโนมัติ: กำไรสุทธิ = รายได้รวม − (ต้นทุนเฉพาะบ่อ + ค่าใช้จ่ายส่วนกลางที่จัดสรร)</p>
+              <h2 class="font-heading font-bold text-lg text-farm-dark">รายงานสรุปยอดขาย & ต้นทุนบัญชีฟาร์ม</h2>
+              <p class="text-xs text-slate-500">คำนวณอัตโนมัติจากข้อมูลจริง: กำไรสุทธิ = ยอดขายรวม − (ค่าลูกปลา + ค่าอาหาร + ค่าใช้จ่ายเฉพาะบ่อ + ค่าใช้จ่ายร่วมจัดสรร)</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <select id="pnlStatusFilter" class="px-3 py-2 rounded-xl text-xs font-heading bg-white border border-emerald-900/15">
-                <option value="all">ทุกรอบการเลี้ยง</option>
-                <option value="active">เฉพาะรอบที่กำลังเลี้ยง</option>
-                <option value="closed">เฉพาะรอบที่ปิดแล้ว</option>
-              </select>
-              <button id="exportPnlCsvBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua inline-flex items-center gap-1.5">
-                <i data-lucide="download" class="w-4 h-4"></i> ส่งออก CSV
+            <div class="flex flex-wrap gap-2" data-owner-only="true">
+              <button id="exportAccountingCsvBtn" type="button" data-owner-only="true" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm inline-flex items-center gap-1.5 shadow-sm">
+                <span>📊 ส่งออกรายงานบัญชี (Excel / CSV)</span>
+              </button>
+              <button id="exportPnlCsvBtn" type="button" data-owner-only="true" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua inline-flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>ส่งออกสรุปรายบ่อ (CSV)</span>
               </button>
             </div>
           </div>
 
-          <div id="pnlSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+          <!-- Filters Bar -->
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+              <div>
+                <label for="pnlPondFilter" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">เลือกบ่อ</label>
+                <select id="pnlPondFilter" class="w-full px-3 py-2 rounded-xl text-xs font-heading bg-farm-bg border border-emerald-900/15">
+                  <option value="all">ทุกบ่อ</option>
+                </select>
+              </div>
+              <div>
+                <label for="pnlStatusFilter" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">สถานะรอบ</label>
+                <select id="pnlStatusFilter" class="w-full px-3 py-2 rounded-xl text-xs font-heading bg-farm-bg border border-emerald-900/15">
+                  <option value="all">ทุกรอบการเลี้ยง</option>
+                  <option value="active">เฉพาะรอบที่กำลังเลี้ยง</option>
+                  <option value="closed">เฉพาะรอบที่ปิดแล้ว</option>
+                </select>
+              </div>
+              <div>
+                <label for="pnlMonthFilter" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">เดือน</label>
+                <select id="pnlMonthFilter" class="w-full px-3 py-2 rounded-xl text-xs font-heading bg-farm-bg border border-emerald-900/15">
+                  <option value="all">ทุกเดือน</option>
+                </select>
+              </div>
+              <div>
+                <label for="pnlDateFrom" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">ตั้งแต่วันที่</label>
+                <input id="pnlDateFrom" type="date" class="w-full px-3 py-2 rounded-xl text-xs bg-farm-bg border border-emerald-900/15" />
+              </div>
+              <div>
+                <label for="pnlDateTo" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">ถึงวันที่</label>
+                <input id="pnlDateTo" type="date" class="w-full px-3 py-2 rounded-xl text-xs bg-farm-bg border border-emerald-900/15" />
+              </div>
+              <div>
+                <button id="pnlResetFiltersBtn" type="button" class="w-full px-3 py-2 rounded-xl text-xs font-heading font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+                  ล้างตัวกรอง
+                </button>
+              </div>
+            </div>
+            <div id="pnlActiveFilterBadge" class="text-[11px] text-slate-500 mt-2.5"></div>
+          </div>
 
+          <div id="pnlSummaryCards" class="grid grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+          <!-- Per Pond / Cycle Table -->
           <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
             <h3 class="font-heading font-bold text-base text-farm-dark mb-3">ตารางเปรียบเทียบผลประกอบการแยกตามบ่อและรอบการเลี้ยง</h3>
             <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs min-w-[920px]">
+              <table class="w-full text-left text-xs min-w-[1060px]">
                 <thead>
                   <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
                     <th class="py-3 px-2 rounded-l-lg">บ่อ / รอบ</th>
@@ -702,11 +746,43 @@
                     <th class="py-3 px-2 text-right">ส่วนกลางจัดสรร</th>
                     <th class="py-3 px-2 text-right">ต้นทุนรวม</th>
                     <th class="py-3 px-2 text-right">ต้นทุน/กก.</th>
+                    <th class="py-3 px-2 text-right">FCR</th>
                     <th class="py-3 px-2 text-right">รายได้ขาย</th>
-                    <th class="py-3 px-2 text-right rounded-r-lg">กำไรสุทธิ</th>
+                    <th class="py-3 px-2 text-right">กำไรสุทธิ</th>
+                    <th class="py-3 px-2 text-right rounded-r-lg">อัตรากำไร</th>
                   </tr>
                 </thead>
                 <tbody id="pnlTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="pnlTableFoot" class="bg-farm-bg/70 font-heading font-bold border-t-2 border-emerald-900/15"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Monthly Revenue & Expense Summary Table -->
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-heading font-bold text-base text-farm-dark">ตารางสรุปรายรับ–รายจ่ายรายเดือน</h3>
+                <p class="text-[11px] text-slate-500">สรุปยอดขายและต้นทุนจริงแยกตามเดือน สำหรับตรวจเช็กบัญชีและกระแสเงินสด</p>
+              </div>
+              <span id="pnlLedgerCountBadge" class="text-[11px] font-heading font-semibold px-2.5 py-1 rounded-full bg-farm-bg text-farm-dark"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[820px]">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
+                    <th class="py-3 px-2 rounded-l-lg">เดือน / ปี</th>
+                    <th class="py-3 px-2 text-right">รายรับขายปลา</th>
+                    <th class="py-3 px-2 text-right">ค่าลูกปลา</th>
+                    <th class="py-3 px-2 text-right">ค่าอาหาร</th>
+                    <th class="py-3 px-2 text-right">ค่าใช้จ่ายอื่น/ส่วนกลาง</th>
+                    <th class="py-3 px-2 text-right">ต้นทุนรวม</th>
+                    <th class="py-3 px-2 text-right">กำไรสุทธิ</th>
+                    <th class="py-3 px-2 text-right rounded-r-lg">อัตรากำไร</th>
+                  </tr>
+                </thead>
+                <tbody id="pnlMonthlyTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="pnlMonthlyTableFoot" class="bg-farm-bg/70 font-heading font-bold border-t-2 border-emerald-900/15"></tfoot>
               </table>
             </div>
           </div>
@@ -1106,6 +1182,10 @@
         return getEffectiveRole() !== 'Staff';
       }
 
+      function canViewFinance() {
+        return getEffectiveRole() !== 'Staff';
+      }
+
       function inferPondType(pond) {
         if (pond && ['บ่อดิน', 'บ่อปูน', 'กระชัง'].includes(pond.pondType)) return pond.pondType;
         const text = `${(pond && pond.name) || ''} ${(pond && pond.note) || ''}`;
@@ -1253,7 +1333,7 @@
         });
 
         const pondFilterHTML = '<option value="all">ทุกบ่อ</option>' + db.ponds.map(p => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.code)} - ${escapeHTML(p.name)}</option>`).join('');
-        ['stFilterPond', 'fdFilterPond'].forEach(id => {
+        ['stFilterPond', 'fdFilterPond', 'pnlPondFilter'].forEach(id => {
           const el = $(id);
           if (!el) return;
           const prev = el.value || 'all';
@@ -1837,41 +1917,444 @@
         `).join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">ยังไม่มีประวัติการจับขาย</td></tr>';
       }
 
-      // ==================== RENDER MODULE 6: P&L ====================
-      function renderPnlView() {
-        const filter = $('pnlStatusFilter').value;
-        const cycles = db.cycles.filter(c => filter === 'all' || c.status === filter);
-        const ms = cycles.map(c => getCycleMetrics(c.id));
+      // ==================== RENDER MODULE 6: P&L & ACCOUNTING REPORT ====================
+      const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
+      function exportDateStamp() {
+        try {
+          return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        } catch (e) {
+          return todayISO();
+        }
+      }
+
+      function formatThaiMonth(ym) {
+        if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '-';
+        const parts = ym.split('-');
+        const yr = Number(parts[0]) + 543;
+        const mIdx = Number(parts[1]) - 1;
+        return `${THAI_MONTHS_SHORT[mIdx] || parts[1]} ${yr}`;
+      }
+
+      function csvEscape(val) {
+        const s = String(val == null ? '' : val);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function downloadCsvFile(rows, filename) {
+        const csv = '\uFEFF' + rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(a.href); }, 1000);
+        return csv;
+      }
+
+      function getPnlFilters() {
+        return {
+          pondId: ($('pnlPondFilter') && $('pnlPondFilter').value) || 'all',
+          status: ($('pnlStatusFilter') && $('pnlStatusFilter').value) || 'all',
+          month: ($('pnlMonthFilter') && $('pnlMonthFilter').value) || 'all',
+          dateFrom: ($('pnlDateFrom') && $('pnlDateFrom').value) || '',
+          dateTo: ($('pnlDateTo') && $('pnlDateTo').value) || ''
+        };
+      }
+
+      function isDateInPnlRange(dateStr, filters) {
+        const hasDateFilter = (filters.month && filters.month !== 'all') || !!filters.dateFrom || !!filters.dateTo;
+        if (!hasDateFilter) return true;
+        const d = String(dateStr || '').trim();
+        if (!d) return false;
+        if (filters.month && filters.month !== 'all' && d.slice(0, 7) !== filters.month) return false;
+        if (filters.dateFrom && d < filters.dateFrom) return false;
+        if (filters.dateTo && d > filters.dateTo) return false;
+        return true;
+      }
+
+      function populatePnlMonthOptions() {
+        const sel = $('pnlMonthFilter');
+        if (!sel) return;
+        const prev = sel.value || 'all';
+        const monthSet = new Set();
+        ['stockings', 'feedings', 'harvests', 'expenses'].forEach(key => {
+          (db[key] || []).forEach(item => {
+            if (item && item.date && String(item.date).length >= 7) {
+              monthSet.add(String(item.date).slice(0, 7));
+            }
+          });
+        });
+        const sortedMonths = [...monthSet].sort((a, b) => b.localeCompare(a));
+        sel.innerHTML = '<option value="all">ทุกเดือน</option>' +
+          sortedMonths.map(ym => `<option value="${escapeHTML(ym)}">${escapeHTML(formatThaiMonth(ym))}</option>`).join('');
+        if (prev === 'all' || sortedMonths.includes(prev)) sel.value = prev;
+        else sel.value = 'all';
+      }
+
+      function getCycleMetricsFiltered(cycleId, filters) {
+        const f = filters || { month: 'all', dateFrom: '', dateTo: '' };
+        const hasDateFilter = (f.month && f.month !== 'all') || !!f.dateFrom || !!f.dateTo;
+        const base = getCycleMetrics(cycleId);
+
+        if (!hasDateFilter) {
+          const totalFeedCost = base.regularFeedCost + base.fishHeadFeedCost;
+          const marginPct = base.totalRevenue > 0 ? (base.netProfit / base.totalRevenue) * 100 : null;
+          const fcr = base.totalHarvestWeightKg > 0 ? base.totalFeedKg / base.totalHarvestWeightKg : null;
+          const estFcr = base.estBiomassKg > 0 ? base.totalFeedKg / base.estBiomassKg : null;
+          return { ...base, totalFeedCost, marginPct, fcr, estFcr, hasDateFilter: false };
+        }
+
+        const stList = db.stockings.filter(s => s.cycleId === cycleId && isDateInPnlRange(s.date, f));
+        const fdList = db.feedings.filter(x => x.cycleId === cycleId && isDateInPnlRange(x.date, f));
+        const hvList = db.harvests.filter(h => h.cycleId === cycleId && isDateInPnlRange(h.date, f));
+        const pondExps = db.expenses.filter(e => e.scope === 'pond' && e.cycleId === cycleId && isDateInPnlRange(e.date, f));
+
+        const fingerlingCost = stList.reduce((s, x) => s + Number(x.totalCost || 0), 0);
+        const regularFeedKg = fdList.filter(x => x.feedCategory === 'อาหารทั่วไป').reduce((s, x) => s + Number(x.qtyKg || 0), 0);
+        const regularFeedCost = fdList.filter(x => x.feedCategory === 'อาหารทั่วไป').reduce((s, x) => s + Number(x.totalCost || 0), 0);
+        const fishHeadFeedKg = fdList.filter(x => x.feedCategory === 'อาหารหัวปลา').reduce((s, x) => s + Number(x.qtyKg || 0), 0);
+        const fishHeadFeedCost = fdList.filter(x => x.feedCategory === 'อาหารหัวปลา').reduce((s, x) => s + Number(x.totalCost || 0), 0);
+        const totalFeedKg = regularFeedKg + fishHeadFeedKg;
+        const totalFeedCost = regularFeedCost + fishHeadFeedCost;
+
+        const medicineCost = pondExps.filter(e => e.category === 'ค่ายาและเวชภัณฑ์').reduce((s, x) => s + Number(x.amount || 0), 0);
+        const otherPondCost = pondExps.filter(e => e.category !== 'ค่ายาและเวชภัณฑ์').reduce((s, x) => s + Number(x.amount || 0), 0);
+
+        let allocatedSharedCost = 0;
+        db.expenses.filter(e => e.scope === 'shared' && isDateInPnlRange(e.date, f)).forEach(e => {
+          (e.allocations || []).forEach(a => {
+            if (a.cycleId === cycleId) allocatedSharedCost += Number(a.amount || 0);
+          });
+        });
+
+        const totalCost = fingerlingCost + totalFeedCost + medicineCost + otherPondCost + allocatedSharedCost;
+        const totalHarvestWeightKg = hvList.reduce((s, x) => s + Number(x.totalWeightKg || 0), 0);
+        const totalRevenue = hvList.reduce((s, x) => s + Number(x.totalRevenue || 0), 0);
+        const netProfit = totalRevenue - totalCost;
+        const costPerKg = totalHarvestWeightKg > 0 ? totalCost / totalHarvestWeightKg : 0;
+        const marginPct = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : null;
+        const fcr = totalHarvestWeightKg > 0 ? totalFeedKg / totalHarvestWeightKg : null;
+
+        return {
+          ...base,
+          fingerlingCost, regularFeedKg, regularFeedCost,
+          fishHeadFeedKg, fishHeadFeedCost, totalFeedKg, totalFeedCost,
+          medicineCost, otherPondCost, allocatedSharedCost, totalCost,
+          totalHarvestWeightKg, totalRevenue, netProfit, costPerKg,
+          marginPct, fcr, estFcr: null, hasDateFilter: true
+        };
+      }
+
+      function getFilteredPnlCycles(filters) {
+        return db.cycles.filter(c =>
+          (filters.pondId === 'all' || c.pondId === filters.pondId) &&
+          (filters.status === 'all' || c.status === filters.status)
+        );
+      }
+
+      function buildAccountingLedger(filters) {
+        const matchingCycles = getFilteredPnlCycles(filters);
+        const cycleMap = new Map(matchingCycles.map(c => [c.id, c]));
+        const pondMap = new Map(db.ponds.map(p => [p.id, p]));
+        const entries = [];
+
+        db.stockings.forEach(s => {
+          if (!cycleMap.has(s.cycleId) || !isDateInPnlRange(s.date, filters)) return;
+          const cy = cycleMap.get(s.cycleId);
+          const p = pondMap.get(s.pondId || cy.pondId) || { code: '?' };
+          entries.push({
+            id: s.id, date: s.date || '', type: 'รายจ่าย', category: 'ค่าลูกปลา',
+            pondCode: p.code, cycleName: cy.name,
+            description: `${s.breedSize || 'ลูกปลา'} (${fmtNum(s.qty)} ตัว)${s.supplier ? ' - ' + s.supplier : ''}`,
+            qtyInfo: `${fmtNum(s.qty)} ตัว`,
+            income: 0, expense: Number(s.totalCost || 0), recordedBy: s.recordedBy || ''
+          });
+        });
+
+        db.feedings.forEach(fd => {
+          if (!cycleMap.has(fd.cycleId) || !isDateInPnlRange(fd.date, filters)) return;
+          const cy = cycleMap.get(fd.cycleId);
+          const p = pondMap.get(fd.pondId || cy.pondId) || { code: '?' };
+          entries.push({
+            id: fd.id, date: fd.date || '', type: 'รายจ่าย', category: fd.feedCategory || 'ค่าอาหาร',
+            pondCode: p.code, cycleName: cy.name,
+            description: `มื้อ${fd.period || '-'} ${fd.feedType || fd.feedCategory || ''} (${fmtNum(fd.qtyKg, 1)} กก.)`.trim(),
+            qtyInfo: `${fmtNum(fd.qtyKg, 1)} กก.`,
+            income: 0, expense: Number(fd.totalCost || 0), recordedBy: fd.recordedBy || ''
+          });
+        });
+
+        db.expenses.forEach(ex => {
+          if (!isDateInPnlRange(ex.date, filters)) return;
+          if (ex.scope === 'pond') {
+            if (!cycleMap.has(ex.cycleId)) return;
+            const cy = cycleMap.get(ex.cycleId);
+            const p = pondMap.get(ex.pondId || cy.pondId) || { code: '?' };
+            entries.push({
+              id: ex.id, date: ex.date || '', type: 'รายจ่าย', category: ex.category || 'ค่าใช้จ่ายเฉพาะบ่อ',
+              pondCode: p.code, cycleName: cy.name,
+              description: ex.note || ex.category || 'ค่าใช้จ่ายเฉพาะบ่อ',
+              qtyInfo: '-',
+              income: 0, expense: Number(ex.amount || 0), recordedBy: ex.recordedBy || ''
+            });
+          } else if (ex.scope === 'shared') {
+            if (filters.pondId === 'all' && filters.status === 'all') {
+              const allocText = (ex.allocations || []).map(a => {
+                const p = pondMap.get(a.pondId) || { code: '?' };
+                return `${p.code}: ${Math.round(Number(a.amount || 0))}`;
+              }).join(', ');
+              entries.push({
+                id: ex.id, date: ex.date || '', type: 'รายจ่าย', category: ex.category || 'ค่าใช้จ่ายส่วนกลาง',
+                pondCode: 'ส่วนกลาง', cycleName: 'จัดสรรร่วม',
+                description: `${ex.note || ex.category || 'ค่าใช้จ่ายส่วนกลาง'}${allocText ? ` [${allocText}]` : ''}`,
+                qtyInfo: '-',
+                income: 0, expense: Number(ex.amount || 0), recordedBy: ex.recordedBy || ''
+              });
+            } else {
+              (ex.allocations || []).forEach((a, idx) => {
+                if (!cycleMap.has(a.cycleId)) return;
+                const cy = cycleMap.get(a.cycleId);
+                const p = pondMap.get(a.pondId || cy.pondId) || { code: '?' };
+                entries.push({
+                  id: `${ex.id}_A${idx}`, date: ex.date || '', type: 'รายจ่าย', category: ex.category || 'ค่าใช้จ่ายส่วนกลาง',
+                  pondCode: p.code, cycleName: cy.name,
+                  description: `${ex.note || ex.category || 'ค่าใช้จ่ายส่วนกลาง'} (ส่วนกลางจัดสรร)`,
+                  qtyInfo: '-',
+                  income: 0, expense: Number(a.amount || 0), recordedBy: ex.recordedBy || ''
+                });
+              });
+            }
+          }
+        });
+
+        db.harvests.forEach(hv => {
+          if (!cycleMap.has(hv.cycleId) || !isDateInPnlRange(hv.date, filters)) return;
+          const cy = cycleMap.get(hv.cycleId);
+          const p = pondMap.get(hv.pondId || cy.pondId) || { code: '?' };
+          entries.push({
+            id: hv.id, date: hv.date || '', type: 'รายรับ', category: 'ยอดขายปลา',
+            pondCode: p.code, cycleName: cy.name,
+            description: `ขายให้ ${hv.buyer || '-'} (${fmtNum(hv.totalWeightKg, 1)} กก. @ ${fmtNum(hv.pricePerKg, 1)} บ./กก.)`,
+            qtyInfo: `${fmtNum(hv.totalWeightKg, 1)} กก.`,
+            income: Number(hv.totalRevenue || 0), expense: 0, recordedBy: hv.recordedBy || ''
+          });
+        });
+
+        entries.sort((a, b) => {
+          const cmp = String(a.date).localeCompare(String(b.date));
+          if (cmp !== 0) return cmp;
+          if (a.type !== b.type) return a.type === 'รายรับ' ? -1 : 1;
+          return String(a.id).localeCompare(String(b.id));
+        });
+
+        let runningBalance = 0;
+        return entries.map(row => {
+          runningBalance += row.income - row.expense;
+          return { ...row, balance: Math.round(runningBalance * 100) / 100 };
+        });
+      }
+
+      function buildMonthlySummary(ledger) {
+        const map = new Map();
+        ledger.forEach(row => {
+          const ym = (row.date && row.date.length >= 7) ? row.date.slice(0, 7) : 'ไม่ระบุ';
+          if (!map.has(ym)) {
+            map.set(ym, { month: ym, income: 0, fingerlingCost: 0, feedCost: 0, otherCost: 0, totalCost: 0, netProfit: 0, marginPct: null });
+          }
+          const m = map.get(ym);
+          if (row.type === 'รายรับ') {
+            m.income += row.income;
+          } else {
+            if (row.category === 'ค่าลูกปลา') m.fingerlingCost += row.expense;
+            else if (row.category === 'อาหารทั่วไป' || row.category === 'อาหารหัวปลา' || row.category === 'ค่าอาหาร') m.feedCost += row.expense;
+            else m.otherCost += row.expense;
+          }
+        });
+
+        return [...map.values()].map(m => {
+          m.totalCost = m.fingerlingCost + m.feedCost + m.otherCost;
+          m.netProfit = m.income - m.totalCost;
+          m.marginPct = m.income > 0 ? (m.netProfit / m.income) * 100 : null;
+          return m;
+        }).sort((a, b) => b.month.localeCompare(a.month));
+      }
+
+      function buildPnlSummaryCsvRows(filters) {
+        const cycles = getFilteredPnlCycles(filters);
+        const ms = cycles.map(c => getCycleMetricsFiltered(c.id, filters));
+        const rows = [[
+          'รหัสบ่อ', 'ชื่อบ่อ', 'รอบการเลี้ยง', 'สถานะรอบ',
+          'ค่าลูกปลา (บาท)', 'อาหารทั่วไป (บาท)', 'อาหารหัวปลา (บาท)', 'ค่าอาหารรวม (บาท)',
+          'ค่ายา/อื่นๆ เฉพาะบ่อ (บาท)', 'ค่าใช้จ่ายส่วนกลางจัดสรร (บาท)', 'ต้นทุนรวม (บาท)',
+          'อาหารที่ใช้ (กก.)', 'น้ำหนักจับขาย (กก.)', 'ต้นทุนเฉลี่ย (บาท/กก.)',
+          'FCR', 'รายได้ขาย (บาท)', 'กำไรสุทธิ (บาท)', 'อัตรากำไร (%)'
+        ]];
+        ms.forEach(m => {
+          rows.push([
+            m.pond.code,
+            m.pond.name,
+            m.cycle.name,
+            m.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว',
+            Math.round(m.fingerlingCost * 100) / 100,
+            Math.round(m.regularFeedCost * 100) / 100,
+            Math.round(m.fishHeadFeedCost * 100) / 100,
+            Math.round(m.totalFeedCost * 100) / 100,
+            Math.round((m.medicineCost + m.otherPondCost) * 100) / 100,
+            Math.round(m.allocatedSharedCost * 100) / 100,
+            Math.round(m.totalCost * 100) / 100,
+            Math.round(m.totalFeedKg * 100) / 100,
+            Math.round(m.totalHarvestWeightKg * 100) / 100,
+            m.costPerKg > 0 ? Number(m.costPerKg.toFixed(2)) : '',
+            m.fcr != null ? Number(m.fcr.toFixed(2)) : '',
+            Math.round(m.totalRevenue * 100) / 100,
+            Math.round(m.netProfit * 100) / 100,
+            m.marginPct != null ? Number(m.marginPct.toFixed(2)) : ''
+          ]);
+        });
+
+        const sumFinger = ms.reduce((s, m) => s + m.fingerlingCost, 0);
+        const sumRegFeed = ms.reduce((s, m) => s + m.regularFeedCost, 0);
+        const sumHeadFeed = ms.reduce((s, m) => s + m.fishHeadFeedCost, 0);
+        const sumFeedCost = sumRegFeed + sumHeadFeed;
+        const sumOther = ms.reduce((s, m) => s + m.medicineCost + m.otherPondCost, 0);
+        const sumShared = ms.reduce((s, m) => s + m.allocatedSharedCost, 0);
         const sumCost = ms.reduce((s, m) => s + m.totalCost, 0);
+        const sumFeedKg = ms.reduce((s, m) => s + m.totalFeedKg, 0);
+        const sumWeight = ms.reduce((s, m) => s + m.totalHarvestWeightKg, 0);
         const sumRev = ms.reduce((s, m) => s + m.totalRevenue, 0);
         const sumProfit = sumRev - sumCost;
+        rows.push([
+          'รวมทั้งหมด', '', '', '',
+          Math.round(sumFinger * 100) / 100,
+          Math.round(sumRegFeed * 100) / 100,
+          Math.round(sumHeadFeed * 100) / 100,
+          Math.round(sumFeedCost * 100) / 100,
+          Math.round(sumOther * 100) / 100,
+          Math.round(sumShared * 100) / 100,
+          Math.round(sumCost * 100) / 100,
+          Math.round(sumFeedKg * 100) / 100,
+          Math.round(sumWeight * 100) / 100,
+          sumWeight > 0 ? Number((sumCost / sumWeight).toFixed(2)) : '',
+          sumWeight > 0 ? Number((sumFeedKg / sumWeight).toFixed(2)) : '',
+          Math.round(sumRev * 100) / 100,
+          Math.round(sumProfit * 100) / 100,
+          sumRev > 0 ? Number(((sumProfit / sumRev) * 100).toFixed(2)) : ''
+        ]);
+        return rows;
+      }
+
+      function buildAccountingCsvRows(filters) {
+        const ledger = buildAccountingLedger(filters);
+        const rows = [[
+          'วันที่', 'ประเภท', 'หมวดหมู่', 'บ่อ', 'รอบการเลี้ยง',
+          'รายละเอียด', 'ปริมาณ', 'รายรับ (บาท)', 'รายจ่าย (บาท)', 'ยอดคงเหลือสะสม (บาท)', 'ผู้บันทึก'
+        ]];
+        ledger.forEach(r => {
+          rows.push([
+            r.date, r.type, r.category, r.pondCode, r.cycleName,
+            r.description, r.qtyInfo,
+            Math.round(r.income * 100) / 100,
+            Math.round(r.expense * 100) / 100,
+            Math.round(r.balance * 100) / 100,
+            r.recordedBy
+          ]);
+        });
+        const totalInc = ledger.reduce((s, r) => s + r.income, 0);
+        const totalExp = ledger.reduce((s, r) => s + r.expense, 0);
+        rows.push([
+          'รวมทั้งหมด', '', '', '', '', `${ledger.length} รายการ`, '',
+          Math.round(totalInc * 100) / 100,
+          Math.round(totalExp * 100) / 100,
+          Math.round((totalInc - totalExp) * 100) / 100,
+          ''
+        ]);
+        return rows;
+      }
+
+      function renderPnlView() {
+        if (!canViewFinance()) return;
+        populatePnlMonthOptions();
+
+        const filters = getPnlFilters();
+        const cycles = getFilteredPnlCycles(filters);
+        const ms = cycles.map(c => getCycleMetricsFiltered(c.id, filters));
+        const ledger = buildAccountingLedger(filters);
+        const monthly = buildMonthlySummary(ledger);
+
+        const sumFinger = ms.reduce((s, m) => s + m.fingerlingCost, 0);
+        const sumRegFeed = ms.reduce((s, m) => s + m.regularFeedCost, 0);
+        const sumHeadFeed = ms.reduce((s, m) => s + m.fishHeadFeedCost, 0);
+        const sumFeedCost = sumRegFeed + sumHeadFeed;
+        const sumOther = ms.reduce((s, m) => s + m.medicineCost + m.otherPondCost, 0);
+        const sumShared = ms.reduce((s, m) => s + m.allocatedSharedCost, 0);
+        const sumOtherAll = sumOther + sumShared;
+        const sumCost = ms.reduce((s, m) => s + m.totalCost, 0);
+        const sumFeedKg = ms.reduce((s, m) => s + m.totalFeedKg, 0);
         const sumWeight = ms.reduce((s, m) => s + m.totalHarvestWeightKg, 0);
+        const sumRev = ms.reduce((s, m) => s + m.totalRevenue, 0);
+        const sumProfit = sumRev - sumCost;
+        const marginPct = sumRev > 0 ? (sumProfit / sumRev) * 100 : null;
+        const fcr = sumWeight > 0 ? sumFeedKg / sumWeight : null;
         const avgCostKg = sumWeight > 0 ? sumCost / sumWeight : 0;
+
+        if ($('pnlActiveFilterBadge')) {
+          const tags = [];
+          if (filters.pondId !== 'all') {
+            const p = db.ponds.find(x => x.id === filters.pondId);
+            if (p) tags.push(`บ่อ: ${p.code}`);
+          }
+          if (filters.status !== 'all') tags.push(`สถานะ: ${filters.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}`);
+          if (filters.month !== 'all') tags.push(`เดือน: ${formatThaiMonth(filters.month)}`);
+          if (filters.dateFrom) tags.push(`ตั้งแต่: ${filters.dateFrom}`);
+          if (filters.dateTo) tags.push(`ถึง: ${filters.dateTo}`);
+          $('pnlActiveFilterBadge').textContent = tags.length
+            ? `ตัวกรองที่ใช้อยู่: ${tags.join(' • ')} (${cycles.length} รอบ / ${ledger.length} รายการ)`
+            : `แสดงข้อมูลทั้งหมด (${cycles.length} รอบ / ${ledger.length} รายการ)`;
+        }
 
         $('pnlSummaryCards').innerHTML = `
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="text-xs text-slate-500">รายได้จากการขายปลารวม</div>
+            <div class="text-xs text-slate-500">ยอดขายรวม (บาท)</div>
             <div class="font-heading font-bold text-xl text-farm-aqua mt-1">${fmtTHB(sumRev)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">จับขายสะสม ${fmtNum(sumWeight, 1)} กก.</div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="text-xs text-slate-500">ต้นทุนรวม (เฉพาะบ่อ+ส่วนกลาง)</div>
+            <div class="text-xs text-slate-500">ต้นทุนรวมแยกหมวดหมู่</div>
             <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtTHB(sumCost)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">ลูกปลา ${fmtTHB(sumFinger)} • อาหาร ${fmtTHB(sumFeedCost)} • อื่นๆ/ส่วนกลาง ${fmtTHB(sumOtherAll)}</div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="text-xs text-slate-500">กำไรสุทธิรวม</div>
+            <div class="text-xs text-slate-500">กำไรสุทธิ (บาท)</div>
             <div class="font-heading font-bold text-xl ${sumProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${fmtTHB(sumProfit)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${sumProfit >= 0 ? 'กำไรจากการดำเนินงาน' : 'ขาดทุนสุทธิ'}</div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="text-xs text-slate-500">ต้นทุนเฉลี่ยต่อกิโลกรัม (ที่จับขาย)</div>
-            <div class="font-heading font-bold text-xl text-slate-800 mt-1">${sumWeight > 0 ? fmtTHB(avgCostKg) + '/กก.' : 'ยังไม่จับขาย'}</div>
+            <div class="text-xs text-slate-500">อัตรากำไร (%)</div>
+            <div class="font-heading font-bold text-xl ${marginPct != null && marginPct >= 0 ? 'text-teal-600' : marginPct != null ? 'text-rose-600' : 'text-slate-400'} mt-1">${marginPct != null ? marginPct.toFixed(1) + '%' : 'ยังไม่มียอดขาย'}</div>
+            <div class="text-[11px] text-slate-400 mt-1">กำไรสุทธิ ÷ ยอดขายรวม × 100</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">อัตราแลกเนื้อ (FCR)</div>
+            <div class="font-heading font-bold text-xl ${fcr != null ? 'text-farm-dark' : 'text-slate-400'} mt-1">${fcr != null ? fcr.toFixed(2) : 'ยังไม่จับขาย'}</div>
+            <div class="text-[11px] text-slate-400 mt-1">อาหารรวม ${fmtNum(sumFeedKg, 1)} กก.${sumWeight > 0 ? ` ÷ จับขาย ${fmtNum(sumWeight, 1)} กก.` : ''}</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ต้นทุนการผลิตเฉลี่ย (บาท/กก.)</div>
+            <div class="font-heading font-bold text-xl text-slate-800 mt-1">${sumWeight > 0 ? fmtNum(avgCostKg, 2) + ' บ./กก.' : 'ยังไม่จับขาย'}</div>
+            <div class="text-[11px] text-slate-400 mt-1">${sumWeight > 0 ? 'ต้นทุนรวม ÷ น้ำหนักปลาที่จับขาย' : 'รอข้อมูลการจับขายเพื่อคำนวณจริง'}</div>
           </div>
         `;
 
         $('pnlTableBody').innerHTML = ms.map(m => `
           <tr class="hover:bg-farm-bg/50">
             <td class="py-3 px-2">
-              <div class="font-heading font-semibold text-farm-dark">${m.pond.code} • ${m.cycle.name}</div>
+              <div class="font-heading font-semibold text-farm-dark">${escapeHTML(m.pond.code)} • ${escapeHTML(m.cycle.name)}</div>
               <span class="text-[10px] px-1.5 py-0.5 rounded ${m.cycle.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${m.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</span>
             </td>
             <td class="py-3 px-2 text-right">${fmtTHB(m.fingerlingCost)}</td>
@@ -1880,11 +2363,73 @@
             <td class="py-3 px-2 text-right">${fmtTHB(m.medicineCost + m.otherPondCost)}</td>
             <td class="py-3 px-2 text-right">${fmtTHB(m.allocatedSharedCost)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold">${fmtTHB(m.totalCost)}</td>
-            <td class="py-3 px-2 text-right">${m.costPerKg > 0 ? fmtNum(m.costPerKg, 1) : '-'}</td>
+            <td class="py-3 px-2 text-right">${m.totalHarvestWeightKg > 0 ? fmtNum(m.costPerKg, 2) : (m.costPerKg > 0 ? fmtNum(m.costPerKg, 2) + '*' : '-')}</td>
+            <td class="py-3 px-2 text-right">${m.fcr != null ? m.fcr.toFixed(2) : '-'}</td>
             <td class="py-3 px-2 text-right font-heading font-semibold text-farm-aqua">${fmtTHB(m.totalRevenue)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtTHB(m.netProfit)}</td>
+            <td class="py-3 px-2 text-right ${m.marginPct != null && m.marginPct >= 0 ? 'text-teal-700' : m.marginPct != null ? 'text-rose-600' : 'text-slate-400'}">${m.marginPct != null ? m.marginPct.toFixed(1) + '%' : '-'}</td>
           </tr>
-        `).join('');
+        `).join('') || '<tr><td colspan="12" class="py-8 text-center text-slate-400">ไม่พบข้อมูลตามตัวกรองที่เลือก</td></tr>';
+
+        if ($('pnlTableFoot')) {
+          $('pnlTableFoot').innerHTML = ms.length ? `
+            <tr>
+              <td class="py-3 px-2 text-farm-dark">รวมทั้งหมด (${ms.length} รอบ)</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(sumFinger)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(sumRegFeed)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(sumHeadFeed)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(sumOther)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(sumShared)}</td>
+              <td class="py-3 px-2 text-right text-farm-dark">${fmtTHB(sumCost)}</td>
+              <td class="py-3 px-2 text-right">${sumWeight > 0 ? fmtNum(avgCostKg, 2) : '-'}</td>
+              <td class="py-3 px-2 text-right">${fcr != null ? fcr.toFixed(2) : '-'}</td>
+              <td class="py-3 px-2 text-right text-farm-aqua">${fmtTHB(sumRev)}</td>
+              <td class="py-3 px-2 text-right ${sumProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtTHB(sumProfit)}</td>
+              <td class="py-3 px-2 text-right ${marginPct != null && marginPct >= 0 ? 'text-teal-700' : marginPct != null ? 'text-rose-600' : 'text-slate-400'}">${marginPct != null ? marginPct.toFixed(1) + '%' : '-'}</td>
+            </tr>
+          ` : '';
+        }
+
+        if ($('pnlLedgerCountBadge')) {
+          $('pnlLedgerCountBadge').textContent = `รวม ${ledger.length} รายการบัญชี`;
+        }
+
+        if ($('pnlMonthlyTableBody')) {
+          $('pnlMonthlyTableBody').innerHTML = monthly.map(m => `
+            <tr class="hover:bg-farm-bg/50">
+              <td class="py-3 px-2 font-heading font-semibold text-farm-dark">${escapeHTML(formatThaiMonth(m.month))}</td>
+              <td class="py-3 px-2 text-right font-heading font-semibold text-farm-aqua">${fmtTHB(m.income)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(m.fingerlingCost)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(m.feedCost)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(m.otherCost)}</td>
+              <td class="py-3 px-2 text-right font-heading font-bold">${fmtTHB(m.totalCost)}</td>
+              <td class="py-3 px-2 text-right font-heading font-bold ${m.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtTHB(m.netProfit)}</td>
+              <td class="py-3 px-2 text-right ${m.marginPct != null && m.marginPct >= 0 ? 'text-teal-700' : m.marginPct != null ? 'text-rose-600' : 'text-slate-400'}">${m.marginPct != null ? m.marginPct.toFixed(1) + '%' : '-'}</td>
+            </tr>
+          `).join('') || '<tr><td colspan="8" class="py-8 text-center text-slate-400">ยังไม่มีรายการรายรับ–รายจ่ายในช่วงเวลาที่เลือก</td></tr>';
+        }
+
+        if ($('pnlMonthlyTableFoot')) {
+          const mInc = monthly.reduce((s, m) => s + m.income, 0);
+          const mFin = monthly.reduce((s, m) => s + m.fingerlingCost, 0);
+          const mFd = monthly.reduce((s, m) => s + m.feedCost, 0);
+          const mOth = monthly.reduce((s, m) => s + m.otherCost, 0);
+          const mTot = monthly.reduce((s, m) => s + m.totalCost, 0);
+          const mProf = mInc - mTot;
+          const mMarg = mInc > 0 ? (mProf / mInc) * 100 : null;
+          $('pnlMonthlyTableFoot').innerHTML = monthly.length ? `
+            <tr>
+              <td class="py-3 px-2 text-farm-dark">รวมทั้งหมด (${monthly.length} เดือน)</td>
+              <td class="py-3 px-2 text-right text-farm-aqua">${fmtTHB(mInc)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(mFin)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(mFd)}</td>
+              <td class="py-3 px-2 text-right">${fmtTHB(mOth)}</td>
+              <td class="py-3 px-2 text-right text-farm-dark">${fmtTHB(mTot)}</td>
+              <td class="py-3 px-2 text-right ${mProf >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtTHB(mProf)}</td>
+              <td class="py-3 px-2 text-right ${mMarg != null && mMarg >= 0 ? 'text-teal-700' : mMarg != null ? 'text-rose-600' : 'text-slate-400'}">${mMarg != null ? mMarg.toFixed(1) + '%' : '-'}</td>
+            </tr>
+          ` : '';
+        }
       }
 
       // ==================== RENDER SYSTEM VIEW ====================
@@ -1924,6 +2469,10 @@
       };
 
       function switchView(view) {
+        if (!canViewFinance() && (view === 'expenses' || view === 'pnl')) {
+          showToast('เฉพาะเจ้าของฟาร์ม (Owner) หรือผู้จัดการ (Manager) เท่านั้นที่ดูรายงานการเงินได้', 'error');
+          view = 'dashboard';
+        }
         currentView = view;
         document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('hidden', s.id !== `view-${view}`));
         $('topPageTitle').textContent = pageTitles[view] || 'CatfishPro';
@@ -2443,20 +2992,58 @@
         showToast(`บันทึกยอดขาย ${fmtTHB(totalRevenue)} และหักยอดปลาคงเหลือแล้ว`, 'success');
       });
 
-      // P&L Filter & CSV Export
-      $('pnlStatusFilter').addEventListener('change', renderPnlView);
-      $('exportPnlCsvBtn').addEventListener('click', () => {
-        const ms = db.cycles.map(c => getCycleMetrics(c.id));
-        const rows = [['บ่อ', 'รอบ', 'สถานะ', 'ค่าลูกปลา', 'อาหารทั่วไป', 'อาหารหัวปลา', 'ค่ายา/อื่นๆ', 'ส่วนกลางจัดสรร', 'ต้นทุนรวม', 'รายได้', 'กำไรสุทธิ']];
-        ms.forEach(m => rows.push([m.pond.code, m.cycle.name, m.cycle.status, m.fingerlingCost, m.regularFeedCost, m.fishHeadFeedCost, m.medicineCost + m.otherPondCost, m.allocatedSharedCost, m.totalCost, m.totalRevenue, m.netProfit]));
-        const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `catfish-pnl-${todayISO()}.csv`;
-        a.click();
-        showToast('ส่งออกไฟล์รายงานกำไร–ขาดทุน (CSV) เรียบร้อยแล้ว', 'success');
+      // P&L & Accounting Filters & Excel (CSV) Exports
+      ['pnlPondFilter', 'pnlStatusFilter', 'pnlMonthFilter', 'pnlDateFrom', 'pnlDateTo'].forEach(id => {
+        if ($(id)) {
+          $(id).addEventListener('change', () => {
+            if (id === 'pnlMonthFilter' && $('pnlMonthFilter').value !== 'all') {
+              $('pnlDateFrom').value = '';
+              $('pnlDateTo').value = '';
+            }
+            if ((id === 'pnlDateFrom' || id === 'pnlDateTo') && ($(id).value)) {
+              $('pnlMonthFilter').value = 'all';
+            }
+            renderPnlView();
+          });
+        }
       });
+
+      if ($('pnlResetFiltersBtn')) {
+        $('pnlResetFiltersBtn').addEventListener('click', () => {
+          $('pnlPondFilter').value = 'all';
+          $('pnlStatusFilter').value = 'all';
+          $('pnlMonthFilter').value = 'all';
+          $('pnlDateFrom').value = '';
+          $('pnlDateTo').value = '';
+          renderPnlView();
+        });
+      }
+
+      $('exportPnlCsvBtn').addEventListener('click', () => {
+        if (!canViewFinance()) {
+          showToast('เฉพาะเจ้าของฟาร์ม (Owner) หรือผู้จัดการ (Manager) เท่านั้นที่ส่งออกรายงานบัญชีได้', 'error');
+          return;
+        }
+        const filters = getPnlFilters();
+        const rows = buildPnlSummaryCsvRows(filters);
+        const filename = `BerehFarm_PnL_Summary_${exportDateStamp()}.csv`;
+        downloadCsvFile(rows, filename);
+        showToast(`ส่งออกไฟล์สรุปผลประกอบการรายบ่อ (${filename}) เรียบร้อยแล้ว`, 'success');
+      });
+
+      if ($('exportAccountingCsvBtn')) {
+        $('exportAccountingCsvBtn').addEventListener('click', () => {
+          if (!canViewFinance()) {
+            showToast('เฉพาะเจ้าของฟาร์ม (Owner) หรือผู้จัดการ (Manager) เท่านั้นที่ส่งออกรายงานบัญชีได้', 'error');
+            return;
+          }
+          const filters = getPnlFilters();
+          const rows = buildAccountingCsvRows(filters);
+          const filename = `BerehFarm_Accounting_${exportDateStamp()}.csv`;
+          downloadCsvFile(rows, filename);
+          showToast(`ส่งออกไฟล์สมุดบัญชีรายรับ–รายจ่าย (${filename}) เรียบร้อยแล้ว`, 'success');
+        });
+      }
 
       // Notifications & Backup/Restore
       $('notifSettingsList').addEventListener('change', (e) => {
