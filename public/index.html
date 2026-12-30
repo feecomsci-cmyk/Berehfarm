@@ -701,7 +701,7 @@
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <h2 class="font-heading font-bold text-lg text-farm-dark">สรุปการเลี้ยง (Farming Summary)</h2>
-              <p class="text-xs text-slate-500">ติดตามอายุการเลี้ยง อัตรารอด น้ำหนักเฉลี่ย อาหารสะสม FCR และไทม์ไลน์หน้าบ่อ (เปิดดูได้ทุกสิทธิ์ ไม่มีข้อมูลกำไร–ขาดทุน)</p>
+              <p class="text-xs text-slate-500">ติดตามอายุการเลี้ยง อัตรารอด น้ำหนักปลารวม (กก.) อาหารสะสม FCR และไทม์ไลน์หน้าบ่อ (เปิดดูได้ทุกสิทธิ์ ไม่มีข้อมูลกำไร–ขาดทุน)</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button id="fsCopyLineBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-emerald-600 hover:bg-emerald-700 inline-flex items-center gap-1.5 shadow-sm transition-colors">
@@ -742,11 +742,11 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">ตารางสรุปการเลี้ยงรายบ่อ / รายรอบ</h3>
-                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ <span data-owner-only="true">• คอลัมน์ค่าใช้จ่าย/กำไร/หารสองแสดงเฉพาะ Owner และ Manager</span></p>
+                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ <span data-owner-only="true">• คอลัมน์ค่าใช้จ่าย/รายได้ขาย/กำไร/หารสองแสดงเฉพาะ Owner และ Manager</span></p>
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table id="fsTable" class="w-full text-left text-xs min-w-[1220px]">
+              <table id="fsTable" class="w-full text-left text-xs min-w-[1040px]">
                 <thead>
                   <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
                     <th class="py-3 px-2 rounded-l-lg">รหัส/ชื่อบ่อ</th>
@@ -754,17 +754,15 @@
                     <th class="py-3 px-2">วันที่ปล่อย</th>
                     <th class="py-3 px-2 text-right">อายุ (เดือน / 4 เดือน)</th>
                     <th class="py-3 px-2 text-right">ปล่อยเริ่มต้น</th>
-                    <th class="py-3 px-2 text-right">ตายสะสม</th>
-                    <th class="py-3 px-2 text-right">จับแล้ว</th>
                     <th class="py-3 px-2 text-right">คงเหลือ (ตัว)</th>
                     <th class="py-3 px-2 text-right">อัตรารอด (%)</th>
-                    <th class="py-3 px-2 text-right">เฉลี่ย (ก.)</th>
                     <th class="py-3 px-2 text-right">อาหารทั่วไป (กก.)</th>
                     <th class="py-3 px-2 text-right">หัวปลา (กก.)</th>
                     <th class="py-3 px-2 text-right">อาหารรวม (กก.)</th>
                     <th class="py-3 px-2 text-right">FCR</th>
                     <th id="fsThRecFeed" class="py-3 px-2 text-right">แนะนำ/วัน (3%)</th>
                     <th id="fsThTotalCost" data-owner-only="true" class="py-3 px-2 text-right">รวมค่าใช้จ่ายทั้งหมด (บาท)</th>
+                    <th id="fsThTotalRevenue" data-owner-only="true" class="py-3 px-2 text-right">รายได้ขาย (บาท)</th>
                     <th id="fsThNetProfit" data-owner-only="true" class="py-3 px-2 text-right">กำไรสุทธิ (บาท)</th>
                     <th id="fsThHalfProfit" data-owner-only="true" class="py-3 px-2 text-right rounded-r-lg">หารสอง (50%)</th>
                   </tr>
@@ -2366,12 +2364,12 @@
           `⏱️ อายุการเลี้ยง: เฉลี่ย ${agg.avgAge.monthsDecimal} เดือน / สูงสุด ${agg.maxAge.monthsDecimal} เดือน (เป้า 4 เดือน • ${agg.maxAge.progressPct}%)`,
           `📍 ระยะสูงสุด: ${agg.stage.label}`,
           `🐠 ปลาคงเหลือรวม: ${fmtNum(agg.sumRemaining)} ตัว (รอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}%)`,
-          `⚖️ น้ำหนักเฉลี่ยล่าสุด: ${fmtNum(agg.latestAvgWeightG)} ก./ตัว (รวมประเมิน ${fmtNum(agg.sumBiomassKg, 1)} กก.)`,
+          `⚖️ น้ำหนักปลารวมในบ่อ: ${fmtNum(agg.sumBiomassKg, 1)} กก. | จับขายสะสม: ${fmtNum(agg.sumHarvestWeightKg, 1)} กก.`,
           `🥣 อาหารสะสม: ${fmtNum(agg.sumFeedKg, 1)} กก. | FCR: ${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}`,
           `📌 แนะนำให้อาหาร/วัน (3%): ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน`
         ];
         if (showFinance) {
-          lines.push(`🧾 รวมค่าใช้จ่ายทั้งหมด: ${fmtTHBExact(agg.sumTotalCost)}`);
+          lines.push(`🧾 รวมค่าใช้จ่ายทั้งหมด: ${fmtTHBExact(agg.sumTotalCost)} | ยอดขายรวม: ${fmtTHBExact(agg.sumTotalRevenue)}`);
           lines.push(`💰 กำไรสุทธิรวม: ${fmtTHBExact(agg.sumNetProfit)} | หารสอง (50%): ${fmtTHBExact(agg.sumHalfProfit)}`);
         }
         lines.push('━━━━━━━━━━━━━━');
@@ -2382,11 +2380,11 @@
           rows.forEach(r => {
             lines.push(
               `• ${r.pond.code} (${r.cycle.name}) — อายุ ${r.ageInfo.monthsDecimal} เดือน (${r.ageInfo.monthsText} / เป้า 4 เดือน • ${r.ageInfo.progressPct}%) [${r.stage.label}]`,
-              `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | เฉลี่ย ${fmtNum(r.avgWeightG)} ก.`,
+              `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | ประเมินในบ่อ ${fmtNum(r.estBiomassKg, 1)} กก. | จับขายรวม ${fmtNum(r.totalHarvestWeightKg, 1)} กก.`,
               `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
             );
             if (showFinance) {
-              lines.push(`  รวมค่าใช้จ่ายทั้งหมด ${fmtTHBExact(r.totalCost)} | กำไรสุทธิ ${fmtTHBExact(r.netProfit)} | หารสอง (50%) ${fmtTHBExact(r.halfProfit)}`);
+              lines.push(`  รวมค่าใช้จ่ายทั้งหมด ${fmtTHBExact(r.totalCost)} | รายได้ขาย ${fmtTHBExact(r.totalRevenue)} | กำไรสุทธิ ${fmtTHBExact(r.netProfit)} | หารสอง (50%) ${fmtTHBExact(r.halfProfit)}`);
             }
           });
         }
@@ -2677,12 +2675,13 @@
         const timeline = buildFarmingTimeline(filters);
 
         if ($('fsThTotalCost')) $('fsThTotalCost').classList.toggle('hidden', !showFinance);
+        if ($('fsThTotalRevenue')) $('fsThTotalRevenue').classList.toggle('hidden', !showFinance);
         if ($('fsThNetProfit')) $('fsThNetProfit').classList.toggle('hidden', !showFinance);
         if ($('fsThHalfProfit')) $('fsThHalfProfit').classList.toggle('hidden', !showFinance);
         if ($('fsThRecFeed')) $('fsThRecFeed').classList.toggle('rounded-r-lg', !showFinance);
         if ($('fsTable')) {
-          $('fsTable').classList.toggle('min-w-[1580px]', showFinance);
-          $('fsTable').classList.toggle('min-w-[1220px]', !showFinance);
+          $('fsTable').classList.toggle('min-w-[1440px]', showFinance);
+          $('fsTable').classList.toggle('min-w-[1040px]', !showFinance);
         }
 
         if ($('fsFilterBadge')) {
@@ -2711,12 +2710,12 @@
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
             <div class="text-xs text-slate-500">ปลาคงเหลือรวม / อัตรารอด</div>
             <div class="font-heading font-bold text-xl text-farm-aqua mt-1">${fmtNum(agg.sumRemaining)} ตัว</div>
-            <div class="text-[11px] text-emerald-700 font-semibold mt-1">อัตรารอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}% (ตายสะสม ${fmtNum(agg.sumDead)} ตัว)</div>
+            <div class="text-[11px] text-emerald-700 font-semibold mt-1">อัตรารอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}%</div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="text-xs text-slate-500">น้ำหนักเฉลี่ย / รวมประเมิน</div>
-            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtNum(agg.latestAvgWeightG)} ก./ตัว</div>
-            <div class="text-[11px] text-slate-500 mt-1">น้ำหนักปลารวมในบ่อ ${fmtNum(agg.sumBiomassKg, 1)} กก.</div>
+            <div class="text-xs text-slate-500">น้ำหนักปลารวมในบ่อ / จับขาย (กก.)</div>
+            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtNum(agg.sumBiomassKg, 1)} กก.</div>
+            <div class="text-[11px] text-slate-500 mt-1">จับขายสะสม ${fmtNum(agg.sumHarvestWeightKg, 1)} กก.</div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
             <div class="text-xs text-slate-500">อาหารสะสม / ค่า FCR</div>
@@ -2725,7 +2724,7 @@
           </div>
         `;
 
-        const colSpan = showFinance ? 18 : 15;
+        const colSpan = showFinance ? 16 : 12;
         $('fsTableBody').innerHTML = rows.map(r => `
           <tr class="hover:bg-farm-bg/50">
             <td class="py-3 px-2">
@@ -2749,11 +2748,8 @@
               <span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded ${r.stage.cls}">${r.stage.label}</span>
             </td>
             <td class="py-3 px-2 text-right">${fmtNum(r.initialFish)}</td>
-            <td class="py-3 px-2 text-right text-rose-600">${fmtNum(r.deadFish)}</td>
-            <td class="py-3 px-2 text-right text-slate-600">${fmtNum(r.harvestedFish)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold text-farm-aqua">${fmtNum(r.remainingFish)}</td>
             <td class="py-3 px-2 text-right text-emerald-700 font-semibold">${r.survivalRate.toFixed(1)}%</td>
-            <td class="py-3 px-2 text-right">${r.avgWeightG > 0 ? fmtNum(r.avgWeightG) : '-'}</td>
             <td class="py-3 px-2 text-right">${fmtNum(r.regularFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right">${fmtNum(r.fishHeadFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold">${fmtNum(r.totalFeedKg, 1)}</td>
@@ -2761,6 +2757,7 @@
             <td class="py-3 px-2 text-right font-heading font-semibold text-farm-dark">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก.' : '-'}</td>
             ${showFinance ? `
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap text-slate-800">${fmtTHBExact(r.totalCost)}</td>
+              <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap text-sky-700">${fmtTHBExact(r.totalRevenue)}</td>
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap ${r.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtTHBExact(r.netProfit)}</td>
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap ${r.halfProfit >= 0 ? 'text-teal-700' : 'text-rose-600'}">${fmtTHBExact(r.halfProfit)}</td>
             ` : ''}
@@ -2776,11 +2773,8 @@
                 <div class="text-[10px] text-slate-500 font-normal">${agg.avgAgeDays} วัน (${agg.avgAge.progressPct}% ของ 4 เดือน)</div>
               </td>
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumInitial)}</td>
-              <td class="py-3 px-2 text-right text-rose-600">${fmtNum(agg.sumDead)}</td>
-              <td class="py-3 px-2 text-right">${fmtNum(agg.sumHarvested)}</td>
               <td class="py-3 px-2 text-right text-farm-aqua">${fmtNum(agg.sumRemaining)}</td>
               <td class="py-3 px-2 text-right text-emerald-700">${agg.avgSurvivalRate.toFixed(1)}%</td>
-              <td class="py-3 px-2 text-right">${agg.latestAvgWeightG > 0 ? fmtNum(agg.latestAvgWeightG) : '-'}</td>
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumRegFeedKg, 1)}</td>
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumHeadFeedKg, 1)}</td>
               <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumFeedKg, 1)}</td>
@@ -2788,6 +2782,7 @@
               <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumRecFeedKg, 1)} กก.</td>
               ${showFinance ? `
                 <td class="py-3 px-2 text-right whitespace-nowrap text-slate-800">${fmtTHBExact(agg.sumTotalCost)}</td>
+                <td class="py-3 px-2 text-right whitespace-nowrap text-sky-700">${fmtTHBExact(agg.sumTotalRevenue)}</td>
                 <td class="py-3 px-2 text-right whitespace-nowrap ${agg.sumNetProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtTHBExact(agg.sumNetProfit)}</td>
                 <td class="py-3 px-2 text-right whitespace-nowrap ${agg.sumHalfProfit >= 0 ? 'text-teal-700' : 'text-rose-600'}">${fmtTHBExact(agg.sumHalfProfit)}</td>
               ` : ''}
