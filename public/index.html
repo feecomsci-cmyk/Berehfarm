@@ -708,7 +708,7 @@
                 <span>📋 คัดลอกสรุปส่ง LINE</span>
               </button>
               <button id="fsExportCsvBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua inline-flex items-center gap-1.5 shadow-sm">
-                <span>📥 ส่งออกสรุปการเลี้ยง (CSV)</span>
+                <span>📥 ส่งออกสรุปการเลี้ยง (Excel)</span>
               </button>
             </div>
           </div>
@@ -2334,6 +2334,7 @@
         const overallFcr = sumOutputKg > 0 ? sumFeedKg / sumOutputKg : null;
         const sumRecFeedKg = rows.reduce((s, r) => s + r.recommendedFeedKg, 0);
         const sumTotalCost = Math.round(rows.reduce((s, r) => s + r.totalCost, 0) * 100) / 100;
+        const sumTotalRevenue = Math.round(rows.reduce((s, r) => s + r.totalRevenue, 0) * 100) / 100;
         const sumNetProfit = Math.round(rows.reduce((s, r) => s + r.netProfit, 0) * 100) / 100;
         const sumHalfProfit = Math.round((sumNetProfit / 2) * 100) / 100;
 
@@ -2342,7 +2343,7 @@
           sumInitial, sumDead, sumHarvested, sumRemaining, avgSurvivalRate,
           latestAvgWeightG, sumBiomassKg,
           sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg,
-          sumTotalCost, sumNetProfit, sumHalfProfit
+          sumTotalCost, sumTotalRevenue, sumNetProfit, sumHalfProfit
         };
       }
 
@@ -2455,6 +2456,191 @@
         }
         csvRows.push(totalRow);
         return csvRows;
+      }
+
+      function exportDateTimeThai() {
+        try {
+          return new Intl.DateTimeFormat('th-TH', {
+            timeZone: 'Asia/Bangkok',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          }).format(new Date()) + ' น.';
+        } catch (e) {
+          return exportDateStamp();
+        }
+      }
+
+      function buildFarmingSummaryExcelHtml(filters) {
+        const showFinance = canViewFinance();
+        const cycles = getFilteredFsCycles(filters);
+        const rows = cycles.map(c => getFarmingCycleSummary(c));
+        const agg = computeFsAggregates(rows);
+
+        const pondLabel = filters.pondId === 'all'
+          ? 'ทุกบ่อ'
+          : ((db.ponds.find(p => p.id === filters.pondId) || {}).code || filters.pondId);
+        const statusLabel = filters.status === 'active'
+          ? 'กำลังเลี้ยง'
+          : (filters.status === 'closed' ? 'ปิดรอบแล้ว' : 'ทุกรอบ');
+
+        const fmtCurrencyCell = (val) => {
+          const num = Math.round((Number(val) || 0) * 100) / 100;
+          const hasDec = Math.abs(Math.abs(num) - Math.round(Math.abs(num))) > 0.001;
+          return num.toLocaleString('en-US', {
+            minimumFractionDigits: hasDec ? 2 : 0,
+            maximumFractionDigits: hasDec ? 2 : 0
+          });
+        };
+
+        const thStyle = 'background-color: #174D3B; color: #FFFFFF; font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid #cbd5e1; padding: 6px 10px; white-space: nowrap;';
+        const tdBase = 'border: 1px solid #cbd5e1; padding: 6px 10px; vertical-align: middle;';
+        const tdLeft = tdBase + ' text-align: left;';
+        const tdCenter = tdBase + ' text-align: center;';
+        const tdRight = tdBase + ' text-align: right; mso-number-format: "#,##0";';
+        const tdRight1 = tdBase + ' text-align: right; mso-number-format: "#,##0.0";';
+        const tdRight2 = tdBase + ' text-align: right; mso-number-format: "#,##0.00";';
+
+        const headers = [
+          'รหัสบ่อ', 'ชื่อบ่อ', 'รอบการเลี้ยง', 'สถานะรอบ', 'วันที่ปล่อย',
+          'อายุ (เดือน / เป้า 4 เดือน)', 'ระยะการเลี้ยง',
+          'ปล่อยเริ่มต้น (ตัว)', 'ตายสะสม (ตัว)', 'จับแล้ว (ตัว)', 'คงเหลือ (ตัว)',
+          'อัตรารอด (%)', 'น้ำหนักเฉลี่ย (กรัม)',
+          'อาหารทั่วไป (กก.)', 'อาหารหัวปลา (กก.)', 'อาหารรวม (กก.)',
+          'FCR', 'แนะนำ/วัน 3% (กก.)'
+        ];
+        if (showFinance) {
+          headers.push('รวมค่าใช้จ่ายทั้งหมด (บาท)', 'รายได้ขาย (บาท)', 'กำไรสุทธิ (บาท)', 'หารสอง 50% (บาท)');
+        }
+        const colCount = headers.length;
+
+        const bodyHtml = rows.length ? rows.map((r, idx) => {
+          const bg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+          const profitColor = r.netProfit >= 0 ? '#15803D' : '#DC2626';
+          const halfColor = r.halfProfit >= 0 ? '#0F766E' : '#DC2626';
+          const stageBg = r.ageInfo.isOverdue ? '#FEE2E2' : (r.ageDays > 90 ? '#FEF3C7' : (r.ageDays > 60 ? '#DCFCE7' : '#E0F2FE'));
+          const stageColor = r.ageInfo.isOverdue ? '#B91C1C' : (r.ageDays > 90 ? '#92400E' : (r.ageDays > 60 ? '#166534' : '#075985'));
+
+          return `<tr style="background-color: ${bg};">
+            <td style="${tdCenter} font-weight: bold; color: #174D3B;">${escapeHTML(r.pond.code)}</td>
+            <td style="${tdLeft}">${escapeHTML(r.pond.name)}</td>
+            <td style="${tdLeft}">${escapeHTML(r.cycle.name)}</td>
+            <td style="${tdCenter}">${r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</td>
+            <td style="${tdCenter}">${escapeHTML(r.stockingDate)}</td>
+            <td style="${tdCenter}">${escapeHTML(r.ageInfo.monthsDecimal)} เดือน (${escapeHTML(r.ageInfo.monthsText)} / ${r.ageInfo.progressPct}%)</td>
+            <td style="${tdCenter} background-color: ${stageBg}; color: ${stageColor}; font-weight: bold;">${escapeHTML(r.stage.label)}</td>
+            <td style="${tdRight}">${fmtNum(r.initialFish)}</td>
+            <td style="${tdRight} color: #DC2626;">${fmtNum(r.deadFish)}</td>
+            <td style="${tdRight}">${fmtNum(r.harvestedFish)}</td>
+            <td style="${tdRight} font-weight: bold; color: #0369A1;">${fmtNum(r.remainingFish)}</td>
+            <td style="${tdRight1} color: #15803D;">${r.survivalRate.toFixed(1)}%</td>
+            <td style="${tdRight}">${r.avgWeightG > 0 ? fmtNum(r.avgWeightG) : '-'}</td>
+            <td style="${tdRight1}">${fmtNum(r.regularFeedKg, 1)}</td>
+            <td style="${tdRight1}">${fmtNum(r.fishHeadFeedKg, 1)}</td>
+            <td style="${tdRight1} font-weight: bold;">${fmtNum(r.totalFeedKg, 1)}</td>
+            <td style="${tdRight2}">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
+            <td style="${tdRight1}">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) : '-'}</td>
+            ${showFinance ? `
+              <td style="${tdRight2} font-weight: bold; color: #1E293B;">${fmtCurrencyCell(r.totalCost)}</td>
+              <td style="${tdRight2} font-weight: bold; color: #0369A1;">${fmtCurrencyCell(r.totalRevenue)}</td>
+              <td style="${tdRight2} font-weight: bold; color: ${profitColor};">${fmtCurrencyCell(r.netProfit)}</td>
+              <td style="${tdRight2} font-weight: bold; color: ${halfColor};">${fmtCurrencyCell(r.halfProfit)}</td>
+            ` : ''}
+          </tr>`;
+        }).join('\n') : `<tr style="background-color: #FFFFFF;"><td colspan="${colCount}" style="${tdCenter} color: #64748B; padding: 14px;">ไม่พบข้อมูลรอบการเลี้ยงตามตัวกรองที่เลือก</td></tr>`;
+
+        const footProfitColor = agg.sumNetProfit >= 0 ? '#15803D' : '#DC2626';
+        const footHalfColor = agg.sumHalfProfit >= 0 ? '#0F766E' : '#DC2626';
+        const footStyle = 'background-color: #DCFCE7; font-weight: bold; border: 1px solid #cbd5e1; padding: 6px 10px; vertical-align: middle;';
+
+        const footHtml = rows.length ? `<tr style="background-color: #DCFCE7; font-weight: bold;">
+          <td colspan="5" style="${footStyle} text-align: left; color: #14532D;">รวมทั้งหมด (${agg.count} รอบ)</td>
+          <td style="${footStyle} text-align: center; color: #14532D;">เฉลี่ย ${escapeHTML(agg.avgAge.monthsDecimal)} เดือน (${agg.avgAge.progressPct}%)</td>
+          <td style="${footStyle} text-align: center; color: #14532D;">${escapeHTML(agg.stage.label)}</td>
+          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumInitial)}</td>
+          <td style="${footStyle} text-align: right; color: #DC2626;">${fmtNum(agg.sumDead)}</td>
+          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumHarvested)}</td>
+          <td style="${footStyle} text-align: right; color: #0369A1;">${fmtNum(agg.sumRemaining)}</td>
+          <td style="${footStyle} text-align: right; color: #15803D;">${agg.avgSurvivalRate.toFixed(1)}%</td>
+          <td style="${footStyle} text-align: right;">${agg.latestAvgWeightG > 0 ? fmtNum(agg.latestAvgWeightG) : '-'}</td>
+          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumRegFeedKg, 1)}</td>
+          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumHeadFeedKg, 1)}</td>
+          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumFeedKg, 1)}</td>
+          <td style="${footStyle} text-align: right;">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</td>
+          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumRecFeedKg, 1)}</td>
+          ${showFinance ? `
+            <td style="${footStyle} text-align: right; color: #1E293B;">${fmtCurrencyCell(agg.sumTotalCost)}</td>
+            <td style="${footStyle} text-align: right; color: #0369A1;">${fmtCurrencyCell(agg.sumTotalRevenue)}</td>
+            <td style="${footStyle} text-align: right; color: ${footProfitColor};">${fmtCurrencyCell(agg.sumNetProfit)}</td>
+            <td style="${footStyle} text-align: right; color: ${footHalfColor};">${fmtCurrencyCell(agg.sumHalfProfit)}</td>
+          ` : ''}
+        </tr>` : '';
+
+        return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40" lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Type" content="application/vnd.ms-excel; charset=utf-8" />
+  <!--[if gte mso 9]>
+  <xml>
+    <x:ExcelWorkbook>
+      <x:ExcelWorksheets>
+        <x:ExcelWorksheet>
+          <x:Name>สรุปการเลี้ยง</x:Name>
+          <x:WorksheetOptions>
+            <x:DisplayGridlines/>
+          </x:WorksheetOptions>
+        </x:ExcelWorksheet>
+      </x:ExcelWorksheets>
+    </x:ExcelWorkbook>
+  </xml>
+  <![endif]-->
+  <style>
+    body { font-family: Tahoma, Sarabun, sans-serif; font-size: 11pt; color: #1e293b; }
+    table { border-collapse: collapse; }
+  </style>
+</head>
+<body>
+  <table style="border-collapse: collapse; font-family: Tahoma, Sarabun, sans-serif; font-size: 10.5pt;">
+    <tr>
+      <td colspan="${colCount}" style="font-size: 15pt; font-weight: bold; color: #174D3B; padding: 10px 12px; text-align: left; border: none;">บือเระฟาร์มปลา (Bereh Farm) — รายงานสรุปการเลี้ยงรายบ่อ / รายรอบ</td>
+    </tr>
+    <tr>
+      <td colspan="${colCount}" style="font-size: 10pt; color: #334155; background-color: #F0F7F3; border: 1px solid #cbd5e1; padding: 6px 12px; text-align: left;">เงื่อนไขที่กรอง: บ่อ ${escapeHTML(pondLabel)} | สถานะรอบ: ${escapeHTML(statusLabel)} (${agg.count} รอบ) | ส่งออกเมื่อ: ${escapeHTML(exportDateTimeThai())} (เวลาไทย)</td>
+    </tr>
+    <tr>
+      <td colspan="${colCount}" style="height: 8px; border: none;"></td>
+    </tr>
+    <thead>
+      <tr>
+        ${headers.map(h => `<th style="${thStyle}">${escapeHTML(h)}</th>`).join('\n        ')}
+      </tr>
+    </thead>
+    <tbody>
+      ${bodyHtml}
+    </tbody>
+    <tfoot>
+      ${footHtml}
+    </tfoot>
+  </table>
+</body>
+</html>`;
+      }
+
+      function downloadExcelFile(htmlContent, filename) {
+        const content = '\uFEFF' + htmlContent;
+        const blob = new Blob([content], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(a.href); }, 1000);
+        return content;
       }
 
       async function copyTextToClipboard(text) {
@@ -3726,10 +3912,10 @@
 
       if ($('fsExportCsvBtn')) {
         $('fsExportCsvBtn').addEventListener('click', () => {
-          const rows = buildFarmingSummaryCsvRows(getFsFilters());
-          const filename = `BerehFarm_Farming_Summary_${exportDateStamp()}.csv`;
-          downloadCsvFile(rows, filename);
-          showToast(`ส่งออกไฟล์สรุปการเลี้ยง (${filename}) เรียบร้อยแล้ว`, 'success');
+          const excelHtml = buildFarmingSummaryExcelHtml(getFsFilters());
+          const filename = `BerehFarm_Farming_Summary_${exportDateStamp()}.xls`;
+          downloadExcelFile(excelHtml, filename);
+          showToast(`ส่งออกไฟล์ตาราง Excel สรุปการเลี้ยง (${filename}) เรียบร้อยแล้ว`, 'success');
         });
       }
 
