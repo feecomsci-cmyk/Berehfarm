@@ -742,7 +742,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">ตารางสรุปการเลี้ยงรายบ่อ / รายรอบ</h3>
-                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ <span data-owner-only="true">• คอลัมน์กำไร/หารสองแสดงเฉพาะ Owner และ Manager</span></p>
+                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ <span data-owner-only="true">• คอลัมน์ค่าใช้จ่าย/กำไร/หารสองแสดงเฉพาะ Owner และ Manager</span></p>
               </div>
             </div>
             <div class="overflow-x-auto">
@@ -764,6 +764,7 @@
                     <th class="py-3 px-2 text-right">อาหารรวม (กก.)</th>
                     <th class="py-3 px-2 text-right">FCR</th>
                     <th id="fsThRecFeed" class="py-3 px-2 text-right">แนะนำ/วัน (3%)</th>
+                    <th id="fsThTotalCost" data-owner-only="true" class="py-3 px-2 text-right">รวมค่าใช้จ่ายทั้งหมด (บาท)</th>
                     <th id="fsThNetProfit" data-owner-only="true" class="py-3 px-2 text-right">กำไรสุทธิ (บาท)</th>
                     <th id="fsThHalfProfit" data-owner-only="true" class="py-3 px-2 text-right rounded-r-lg">หารสอง (50%)</th>
                   </tr>
@@ -2332,6 +2333,7 @@
         const sumOutputKg = rows.reduce((s, r) => s + r.totalOutputKg, 0);
         const overallFcr = sumOutputKg > 0 ? sumFeedKg / sumOutputKg : null;
         const sumRecFeedKg = rows.reduce((s, r) => s + r.recommendedFeedKg, 0);
+        const sumTotalCost = Math.round(rows.reduce((s, r) => s + r.totalCost, 0) * 100) / 100;
         const sumNetProfit = Math.round(rows.reduce((s, r) => s + r.netProfit, 0) * 100) / 100;
         const sumHalfProfit = Math.round((sumNetProfit / 2) * 100) / 100;
 
@@ -2340,7 +2342,7 @@
           sumInitial, sumDead, sumHarvested, sumRemaining, avgSurvivalRate,
           latestAvgWeightG, sumBiomassKg,
           sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg,
-          sumNetProfit, sumHalfProfit
+          sumTotalCost, sumNetProfit, sumHalfProfit
         };
       }
 
@@ -2367,6 +2369,7 @@
           `📌 แนะนำให้อาหาร/วัน (3%): ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน`
         ];
         if (showFinance) {
+          lines.push(`🧾 รวมค่าใช้จ่ายทั้งหมด: ${fmtTHBExact(agg.sumTotalCost)}`);
           lines.push(`💰 กำไรสุทธิรวม: ${fmtTHBExact(agg.sumNetProfit)} | หารสอง (50%): ${fmtTHBExact(agg.sumHalfProfit)}`);
         }
         lines.push('━━━━━━━━━━━━━━');
@@ -2381,7 +2384,7 @@
               `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
             );
             if (showFinance) {
-              lines.push(`  กำไรสุทธิ ${fmtTHBExact(r.netProfit)} | หารสอง (50%) ${fmtTHBExact(r.halfProfit)}`);
+              lines.push(`  รวมค่าใช้จ่ายทั้งหมด ${fmtTHBExact(r.totalCost)} | กำไรสุทธิ ${fmtTHBExact(r.netProfit)} | หารสอง (50%) ${fmtTHBExact(r.halfProfit)}`);
             }
           });
         }
@@ -2403,7 +2406,7 @@
           'FCR', 'อาหารแนะนำต่อวัน 3% (กก.)'
         ];
         if (showFinance) {
-          headerRow.push('กำไรสุทธิ (บาท)', 'หารสอง 50% (บาท)');
+          headerRow.push('รวมค่าใช้จ่ายทั้งหมด (บาท)', 'กำไรสุทธิ (บาท)', 'หารสอง 50% (บาท)');
         }
         const csvRows = [headerRow];
 
@@ -2432,7 +2435,7 @@
             r.recommendedFeedKg > 0 ? Number(r.recommendedFeedKg.toFixed(2)) : ''
           ];
           if (showFinance) {
-            dataRow.push(r.netProfit, r.halfProfit);
+            dataRow.push(Math.round(r.totalCost * 100) / 100, r.netProfit, r.halfProfit);
           }
           csvRows.push(dataRow);
         });
@@ -2448,7 +2451,7 @@
           Number(agg.sumRecFeedKg.toFixed(2))
         ];
         if (showFinance) {
-          totalRow.push(agg.sumNetProfit, agg.sumHalfProfit);
+          totalRow.push(agg.sumTotalCost, agg.sumNetProfit, agg.sumHalfProfit);
         }
         csvRows.push(totalRow);
         return csvRows;
@@ -2486,11 +2489,12 @@
         const agg = computeFsAggregates(rows);
         const timeline = buildFarmingTimeline(filters);
 
+        if ($('fsThTotalCost')) $('fsThTotalCost').classList.toggle('hidden', !showFinance);
         if ($('fsThNetProfit')) $('fsThNetProfit').classList.toggle('hidden', !showFinance);
         if ($('fsThHalfProfit')) $('fsThHalfProfit').classList.toggle('hidden', !showFinance);
         if ($('fsThRecFeed')) $('fsThRecFeed').classList.toggle('rounded-r-lg', !showFinance);
         if ($('fsTable')) {
-          $('fsTable').classList.toggle('min-w-[1440px]', showFinance);
+          $('fsTable').classList.toggle('min-w-[1580px]', showFinance);
           $('fsTable').classList.toggle('min-w-[1220px]', !showFinance);
         }
 
@@ -2534,7 +2538,7 @@
           </div>
         `;
 
-        const colSpan = showFinance ? 17 : 15;
+        const colSpan = showFinance ? 18 : 15;
         $('fsTableBody').innerHTML = rows.map(r => `
           <tr class="hover:bg-farm-bg/50">
             <td class="py-3 px-2">
@@ -2569,6 +2573,7 @@
             <td class="py-3 px-2 text-right font-heading font-semibold">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
             <td class="py-3 px-2 text-right font-heading font-semibold text-farm-dark">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก.' : '-'}</td>
             ${showFinance ? `
+              <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap text-slate-800">${fmtTHBExact(r.totalCost)}</td>
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap ${r.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtTHBExact(r.netProfit)}</td>
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap ${r.halfProfit >= 0 ? 'text-teal-700' : 'text-rose-600'}">${fmtTHBExact(r.halfProfit)}</td>
             ` : ''}
@@ -2595,6 +2600,7 @@
               <td class="py-3 px-2 text-right">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</td>
               <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumRecFeedKg, 1)} กก.</td>
               ${showFinance ? `
+                <td class="py-3 px-2 text-right whitespace-nowrap text-slate-800">${fmtTHBExact(agg.sumTotalCost)}</td>
                 <td class="py-3 px-2 text-right whitespace-nowrap ${agg.sumNetProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtTHBExact(agg.sumNetProfit)}</td>
                 <td class="py-3 px-2 text-right whitespace-nowrap ${agg.sumHalfProfit >= 0 ? 'text-teal-700' : 'text-rose-600'}">${fmtTHBExact(agg.sumHalfProfit)}</td>
               ` : ''}
