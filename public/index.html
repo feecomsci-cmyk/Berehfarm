@@ -137,6 +137,10 @@
             <i data-lucide="scale" class="w-4 h-4 shrink-0"></i>
             <span class="truncate">จับปลาและยอดขาย</span>
           </button>
+          <button type="button" data-view="farming-summary" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
+            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
+            <span class="truncate">สรุปการเลี้ยง</span>
+          </button>
 
           <div id="ownerNavHeader" class="px-3 pt-3 pb-1 text-[10px] font-heading uppercase tracking-wider text-emerald-200/60">การเงินและผู้ดูแล</div>
           <button type="button" data-view="expenses" data-owner-only="true" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all">
@@ -689,6 +693,95 @@
                 </table>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ==================== MODULE: FARMING SUMMARY (ALL ROLES, NO P&L) ==================== -->
+        <section id="view-farming-summary" class="view-section hidden space-y-5 view-enter">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-heading font-bold text-lg text-farm-dark">สรุปการเลี้ยง (Farming Summary)</h2>
+              <p class="text-xs text-slate-500">ติดตามอายุการเลี้ยง อัตรารอด น้ำหนักเฉลี่ย อาหารสะสม FCR และไทม์ไลน์หน้าบ่อ (เปิดดูได้ทุกสิทธิ์ ไม่มีข้อมูลกำไร–ขาดทุน)</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="fsCopyLineBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-emerald-600 hover:bg-emerald-700 inline-flex items-center gap-1.5 shadow-sm transition-colors">
+                <span>📋 คัดลอกสรุปส่ง LINE</span>
+              </button>
+              <button id="fsExportCsvBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua inline-flex items-center gap-1.5 shadow-sm">
+                <span>📥 ส่งออกสรุปการเลี้ยง (CSV)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filters -->
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label for="fsPondFilter" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">เลือกบ่อ</label>
+                <select id="fsPondFilter" class="w-full px-3 py-2 rounded-xl text-xs font-heading bg-farm-bg border border-emerald-900/15">
+                  <option value="all">ทุกบ่อ</option>
+                </select>
+              </div>
+              <div>
+                <label for="fsStatusFilter" class="block text-[11px] font-heading font-semibold text-slate-500 mb-1">สถานะรอบการเลี้ยง</label>
+                <select id="fsStatusFilter" class="w-full px-3 py-2 rounded-xl text-xs font-heading bg-farm-bg border border-emerald-900/15">
+                  <option value="active">กำลังเลี้ยง</option>
+                  <option value="closed">ปิดรอบแล้ว</option>
+                  <option value="all">ทุกรอบ</option>
+                </select>
+              </div>
+              <div id="fsFilterBadge" class="text-[11px] text-slate-500 sm:text-right py-2"></div>
+            </div>
+          </div>
+
+          <!-- 4 Farming KPI Cards -->
+          <div id="fsSummaryCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+          <!-- Per Pond / Cycle Farming Table -->
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="font-heading font-bold text-base text-farm-dark">ตารางสรุปการเลี้ยงรายบ่อ / รายรอบ</h3>
+                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[1220px]">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
+                    <th class="py-3 px-2 rounded-l-lg">รหัส/ชื่อบ่อ</th>
+                    <th class="py-3 px-2">รอบการเลี้ยง</th>
+                    <th class="py-3 px-2">วันที่ปล่อย</th>
+                    <th class="py-3 px-2 text-right">อายุ (วัน)</th>
+                    <th class="py-3 px-2 text-right">ปล่อยเริ่มต้น</th>
+                    <th class="py-3 px-2 text-right">ตายสะสม</th>
+                    <th class="py-3 px-2 text-right">จับแล้ว</th>
+                    <th class="py-3 px-2 text-right">คงเหลือ (ตัว)</th>
+                    <th class="py-3 px-2 text-right">อัตรารอด (%)</th>
+                    <th class="py-3 px-2 text-right">เฉลี่ย (ก.)</th>
+                    <th class="py-3 px-2 text-right">อาหารทั่วไป (กก.)</th>
+                    <th class="py-3 px-2 text-right">หัวปลา (กก.)</th>
+                    <th class="py-3 px-2 text-right">อาหารรวม (กก.)</th>
+                    <th class="py-3 px-2 text-right">FCR</th>
+                    <th class="py-3 px-2 text-right rounded-r-lg">แนะนำ/วัน (3%)</th>
+                  </tr>
+                </thead>
+                <tbody id="fsTableBody" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="fsTableFoot" class="bg-farm-bg/70 font-heading font-bold border-t-2 border-emerald-900/15"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Combined Farming Timeline -->
+          <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="font-heading font-bold text-base text-farm-dark">ไทม์ไลน์ประวัติการเลี้ยงรวม</h3>
+                <p class="text-[11px] text-slate-500">รวมรายการปล่อยปลา สุ่มชั่งน้ำหนัก ปลาตาย และจับปลาของบ่อที่เลือก (เรียงจากล่าสุด)</p>
+              </div>
+              <span id="fsTimelineCountBadge" class="text-[11px] font-heading font-semibold px-2.5 py-1 rounded-full bg-farm-bg text-farm-dark"></span>
+            </div>
+            <div id="fsTimelineList" class="space-y-2.5"></div>
           </div>
         </section>
 
@@ -1390,7 +1483,7 @@
         });
 
         const pondFilterHTML = '<option value="all">ทุกบ่อ</option>' + db.ponds.map(p => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.code)} - ${escapeHTML(p.name)}</option>`).join('');
-        ['stFilterPond', 'fdFilterPond', 'pnlPondFilter'].forEach(id => {
+        ['stFilterPond', 'fdFilterPond', 'pnlPondFilter', 'fsPondFilter'].forEach(id => {
           const el = $(id);
           if (!el) return;
           const prev = el.value || 'all';
@@ -1414,6 +1507,7 @@
         renderStockingView();
         renderFeedingView();
         renderHarvestView();
+        if (typeof renderFarmingSummaryView === 'function') renderFarmingSummaryView();
         if ($('expScope')) renderAllocationInputs();
         renderExpensesView();
         renderPnlView();
@@ -2000,6 +2094,405 @@
         `).join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">ยังไม่มีประวัติการจับขาย</td></tr>';
       }
 
+      // ==================== RENDER MODULE: FARMING SUMMARY (NO P&L / ALL ROLES) ====================
+      function parseDateUTC(dateStr) {
+        if (!dateStr || !/^\d{4}-\d{2}-\d{2}/.test(String(dateStr))) return null;
+        const p = String(dateStr).slice(0, 10).split('-').map(Number);
+        return Date.UTC(p[0], p[1] - 1, p[2]);
+      }
+
+      function calcDaysBetween(startStr, endStr) {
+        const s = parseDateUTC(startStr);
+        const e = parseDateUTC(endStr);
+        if (s == null || e == null) return 0;
+        return Math.max(0, Math.round((e - s) / 86400000));
+      }
+
+      function getGrowthStage(ageDays) {
+        if (ageDays < 30) return { label: 'ระยะอนุบาล', cls: 'bg-sky-100 text-sky-800' };
+        if (ageDays < 60) return { label: 'ระยะเร่งโต', cls: 'bg-cyan-100 text-cyan-800' };
+        if (ageDays < 90) return { label: 'ระยะขุน', cls: 'bg-emerald-100 text-emerald-800' };
+        return { label: 'พร้อมจับขาย', cls: 'bg-amber-100 text-amber-800' };
+      }
+
+      function getFsFilters() {
+        return {
+          pondId: ($('fsPondFilter') && $('fsPondFilter').value) || 'all',
+          status: ($('fsStatusFilter') && $('fsStatusFilter').value) || 'active'
+        };
+      }
+
+      function getFilteredFsCycles(filters) {
+        return db.cycles.filter(c =>
+          (filters.pondId === 'all' || c.pondId === filters.pondId) &&
+          (filters.status === 'all' || c.status === filters.status)
+        );
+      }
+
+      function getFarmingCycleSummary(cycle) {
+        const m = getCycleMetrics(cycle.id);
+        const stDates = db.stockings
+          .filter(s => s.cycleId === cycle.id && s.date)
+          .map(s => String(s.date).slice(0, 10))
+          .sort();
+        const stockingDate = stDates.length ? stDates[0] : (cycle.startDate || '');
+        const endDateRef = (cycle.status === 'closed' && cycle.endDate) ? cycle.endDate : exportDateStamp();
+        const ageDays = stockingDate ? calcDaysBetween(stockingDate, endDateRef) : 0;
+        const stage = getGrowthStage(ageDays);
+
+        const totalOutputKg = m.totalHarvestWeightKg + (cycle.status === 'active' ? m.estBiomassKg : 0);
+        const fcr = totalOutputKg > 0 ? m.totalFeedKg / totalOutputKg : null;
+        const recommendedFeedKg = (cycle.status === 'active' && m.estBiomassKg > 0)
+          ? m.estBiomassKg * 0.03
+          : 0;
+
+        return {
+          pond: m.pond,
+          cycle,
+          stockingDate: stockingDate || '-',
+          ageDays,
+          stage,
+          initialFish: m.initialFish,
+          deadFish: m.deadFish,
+          harvestedFish: m.harvestedFish,
+          remainingFish: m.remainingFish,
+          survivalRate: m.survivalRate,
+          avgWeightG: m.avgWeightG,
+          estBiomassKg: cycle.status === 'active' ? m.estBiomassKg : 0,
+          totalHarvestWeightKg: m.totalHarvestWeightKg,
+          totalOutputKg,
+          regularFeedKg: m.regularFeedKg,
+          fishHeadFeedKg: m.fishHeadFeedKg,
+          totalFeedKg: m.totalFeedKg,
+          fcr,
+          recommendedFeedKg
+        };
+      }
+
+      function buildFarmingTimeline(filters) {
+        const cycles = getFilteredFsCycles(filters);
+        const cycleMap = new Map(cycles.map(c => [c.id, c]));
+        const pondMap = new Map(db.ponds.map(p => [p.id, p]));
+        const events = [];
+
+        db.stockings.forEach(s => {
+          if (!cycleMap.has(s.cycleId)) return;
+          const cy = cycleMap.get(s.cycleId);
+          const p = pondMap.get(s.pondId || cy.pondId) || { code: '?', name: '-' };
+          events.push({
+            id: s.id, date: s.date || '', type: 'stock', label: 'ปล่อยปลา',
+            badgeCls: 'bg-sky-100 text-sky-800', icon: '💧',
+            pondCode: p.code, cycleName: cy.name,
+            detail: `ปล่อยลูกปลา ${s.breedSize || ''} จำนวน ${fmtNum(s.qty)} ตัว`.replace(/\s+/g, ' ').trim(),
+            recordedBy: s.recordedBy || '-'
+          });
+        });
+
+        db.weighings.forEach(w => {
+          if (!cycleMap.has(w.cycleId)) return;
+          const cy = cycleMap.get(w.cycleId);
+          const p = pondMap.get(w.pondId || cy.pondId) || { code: '?', name: '-' };
+          events.push({
+            id: w.id, date: w.date || '', type: 'weigh', label: 'สุ่มชั่งน้ำหนัก',
+            badgeCls: 'bg-emerald-100 text-emerald-800', icon: '📏',
+            pondCode: p.code, cycleName: cy.name,
+            detail: `สุ่ม ${fmtNum(w.sampleQty)} ตัว น้ำหนักรวม ${fmtNum(w.totalWeightKg, 2)} กก. (เฉลี่ย ${fmtNum(w.avgWeightG)} กรัม/ตัว)`,
+            recordedBy: w.recordedBy || '-'
+          });
+        });
+
+        db.mortalities.forEach(mt => {
+          if (!cycleMap.has(mt.cycleId)) return;
+          const cy = cycleMap.get(mt.cycleId);
+          const p = pondMap.get(mt.pondId || cy.pondId) || { code: '?', name: '-' };
+          events.push({
+            id: mt.id, date: mt.date || '', type: 'mortality', label: 'ปลาตาย',
+            badgeCls: 'bg-rose-100 text-rose-800', icon: '⚠️',
+            pondCode: p.code, cycleName: cy.name,
+            detail: `ปลาตาย ${fmtNum(mt.qty)} ตัว${mt.note ? ' • ' + mt.note : ''}`,
+            recordedBy: mt.recordedBy || '-'
+          });
+        });
+
+        db.harvests.forEach(hv => {
+          if (!cycleMap.has(hv.cycleId)) return;
+          const cy = cycleMap.get(hv.cycleId);
+          const p = pondMap.get(hv.pondId || cy.pondId) || { code: '?', name: '-' };
+          events.push({
+            id: hv.id, date: hv.date || '', type: 'harvest', label: 'จับปลา',
+            badgeCls: 'bg-amber-100 text-amber-800', icon: '🐟',
+            pondCode: p.code, cycleName: cy.name,
+            detail: `จับปลา ${fmtNum(hv.qty)} ตัว น้ำหนักรวม ${fmtNum(hv.totalWeightKg, 1)} กก.${hv.buyer ? ' (ปลายทาง: ' + hv.buyer + ')' : ''}`,
+            recordedBy: hv.recordedBy || '-'
+          });
+        });
+
+        return events.sort((a, b) => {
+          const cmp = String(b.date).localeCompare(String(a.date));
+          if (cmp !== 0) return cmp;
+          return String(b.id).localeCompare(String(a.id));
+        });
+      }
+
+      function computeFsAggregates(rows) {
+        const count = rows.length;
+        const avgAgeDays = count ? Math.round(rows.reduce((s, r) => s + r.ageDays, 0) / count) : 0;
+        const maxAgeDays = count ? Math.max(...rows.map(r => r.ageDays)) : 0;
+        const sumInitial = rows.reduce((s, r) => s + r.initialFish, 0);
+        const sumDead = rows.reduce((s, r) => s + r.deadFish, 0);
+        const sumHarvested = rows.reduce((s, r) => s + r.harvestedFish, 0);
+        const sumRemaining = rows.reduce((s, r) => s + r.remainingFish, 0);
+        const avgSurvivalRate = sumInitial > 0 ? ((sumInitial - sumDead) / sumInitial) * 100 : 0;
+
+        const sumBiomassKg = rows.reduce((s, r) => s + r.estBiomassKg, 0);
+        const weighedActiveFish = rows
+          .filter(r => r.cycle.status === 'active' && r.avgWeightG > 0 && r.remainingFish > 0)
+          .reduce((s, r) => s + r.remainingFish, 0);
+        let latestAvgWeightG = 0;
+        if (weighedActiveFish > 0) {
+          latestAvgWeightG = Math.round((sumBiomassKg * 1000) / weighedActiveFish);
+        } else {
+          const weighedRows = rows.filter(r => r.avgWeightG > 0);
+          latestAvgWeightG = weighedRows.length ? Math.round(weighedRows.reduce((s, r) => s + r.avgWeightG, 0) / weighedRows.length) : 0;
+        }
+
+        const sumRegFeedKg = rows.reduce((s, r) => s + r.regularFeedKg, 0);
+        const sumHeadFeedKg = rows.reduce((s, r) => s + r.fishHeadFeedKg, 0);
+        const sumFeedKg = rows.reduce((s, r) => s + r.totalFeedKg, 0);
+        const sumOutputKg = rows.reduce((s, r) => s + r.totalOutputKg, 0);
+        const overallFcr = sumOutputKg > 0 ? sumFeedKg / sumOutputKg : null;
+        const sumRecFeedKg = rows.reduce((s, r) => s + r.recommendedFeedKg, 0);
+
+        return {
+          count, avgAgeDays, maxAgeDays, stage: getGrowthStage(maxAgeDays),
+          sumInitial, sumDead, sumHarvested, sumRemaining, avgSurvivalRate,
+          latestAvgWeightG, sumBiomassKg,
+          sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg
+        };
+      }
+
+      function buildFarmingSummaryLineText(filters) {
+        const cycles = getFilteredFsCycles(filters);
+        const rows = cycles.map(c => getFarmingCycleSummary(c));
+        const agg = computeFsAggregates(rows);
+        const pondLabel = filters.pondId === 'all'
+          ? 'ทุกบ่อ'
+          : ((db.ponds.find(p => p.id === filters.pondId) || {}).code || filters.pondId);
+        const statusLabel = filters.status === 'active' ? 'กำลังเลี้ยง' : (filters.status === 'closed' ? 'ปิดรอบแล้ว' : 'ทุกรอบ');
+
+        const lines = [
+          '🐟 สรุปการเลี้ยง — บือเระฟาร์มปลา (Bereh Farm)',
+          `📅 วันที่: ${exportDateStamp()}`,
+          `🔎 ตัวกรอง: ${pondLabel} | สถานะ: ${statusLabel} (${agg.count} รอบ)`,
+          '━━━━━━━━━━━━━━',
+          `⏱️ อายุการเลี้ยง: เฉลี่ย ${agg.avgAgeDays} วัน / สูงสุด ${agg.maxAgeDays} วัน (${agg.stage.label})`,
+          `🐠 ปลาคงเหลือรวม: ${fmtNum(agg.sumRemaining)} ตัว (รอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}%)`,
+          `⚖️ น้ำหนักเฉลี่ยล่าสุด: ${fmtNum(agg.latestAvgWeightG)} ก./ตัว (รวมประเมิน ${fmtNum(agg.sumBiomassKg, 1)} กก.)`,
+          `🥣 อาหารสะสม: ${fmtNum(agg.sumFeedKg, 1)} กก. | FCR: ${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}`,
+          `📌 แนะนำให้อาหาร/วัน (3%): ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน`,
+          '━━━━━━━━━━━━━━'
+        ];
+
+        if (!rows.length) {
+          lines.push('ไม่พบข้อมูลรอบการเลี้ยงตามตัวกรองที่เลือก');
+        } else {
+          rows.forEach(r => {
+            lines.push(
+              `• ${r.pond.code} (${r.cycle.name}) — อายุ ${r.ageDays} วัน [${r.stage.label}]`,
+              `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | เฉลี่ย ${fmtNum(r.avgWeightG)} ก.`,
+              `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
+            );
+          });
+        }
+        return lines.join('\n');
+      }
+
+      function buildFarmingSummaryCsvRows(filters) {
+        const cycles = getFilteredFsCycles(filters);
+        const rows = cycles.map(c => getFarmingCycleSummary(c));
+        const agg = computeFsAggregates(rows);
+
+        const csvRows = [[
+          'รหัสบ่อ', 'ชื่อบ่อ', 'รอบการเลี้ยง', 'สถานะรอบ', 'วันที่ปล่อย',
+          'อายุ (วัน)', 'ระยะการเลี้ยง', 'ปล่อยเริ่มต้น (ตัว)', 'ตายสะสม (ตัว)',
+          'จับแล้ว (ตัว)', 'คงเหลือ (ตัว)', 'อัตรารอด (%)', 'น้ำหนักเฉลี่ย (กรัม)',
+          'น้ำหนักประเมินคงเหลือ (กก.)', 'อาหารทั่วไป (กก.)', 'อาหารหัวปลา (กก.)',
+          'อาหารรวม (กก.)', 'FCR', 'อาหารแนะนำต่อวัน 3% (กก.)'
+        ]];
+
+        rows.forEach(r => {
+          csvRows.push([
+            r.pond.code,
+            r.pond.name,
+            r.cycle.name,
+            r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว',
+            r.stockingDate,
+            r.ageDays,
+            r.stage.label,
+            r.initialFish,
+            r.deadFish,
+            r.harvestedFish,
+            r.remainingFish,
+            Number(r.survivalRate.toFixed(2)),
+            r.avgWeightG,
+            Number(r.estBiomassKg.toFixed(2)),
+            Number(r.regularFeedKg.toFixed(2)),
+            Number(r.fishHeadFeedKg.toFixed(2)),
+            Number(r.totalFeedKg.toFixed(2)),
+            r.fcr != null ? Number(r.fcr.toFixed(2)) : '',
+            r.recommendedFeedKg > 0 ? Number(r.recommendedFeedKg.toFixed(2)) : ''
+          ]);
+        });
+
+        csvRows.push([
+          'รวมทั้งหมด', '', `${agg.count} รอบ`, '', '',
+          agg.avgAgeDays, agg.stage.label, agg.sumInitial, agg.sumDead,
+          agg.sumHarvested, agg.sumRemaining, Number(agg.avgSurvivalRate.toFixed(2)),
+          agg.latestAvgWeightG, Number(agg.sumBiomassKg.toFixed(2)),
+          Number(agg.sumRegFeedKg.toFixed(2)), Number(agg.sumHeadFeedKg.toFixed(2)),
+          Number(agg.sumFeedKg.toFixed(2)),
+          agg.overallFcr != null ? Number(agg.overallFcr.toFixed(2)) : '',
+          Number(agg.sumRecFeedKg.toFixed(2))
+        ]);
+        return csvRows;
+      }
+
+      async function copyTextToClipboard(text) {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (e) {}
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand ? document.execCommand('copy') : false;
+          ta.remove();
+          return Boolean(ok);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function renderFarmingSummaryView() {
+        if (!$('fsSummaryCards')) return;
+        const filters = getFsFilters();
+        const cycles = getFilteredFsCycles(filters);
+        const rows = cycles.map(c => getFarmingCycleSummary(c));
+        const agg = computeFsAggregates(rows);
+        const timeline = buildFarmingTimeline(filters);
+
+        if ($('fsFilterBadge')) {
+          const pondLabel = filters.pondId === 'all'
+            ? 'ทุกบ่อ'
+            : ((db.ponds.find(p => p.id === filters.pondId) || {}).code || '-');
+          const statusLabel = filters.status === 'active' ? 'กำลังเลี้ยง' : (filters.status === 'closed' ? 'ปิดรอบแล้ว' : 'ทุกรอบ');
+          $('fsFilterBadge').textContent = `แสดงข้อมูล: ${pondLabel} • ${statusLabel} (${agg.count} รอบ)`;
+        }
+
+        $('fsSummaryCards').innerHTML = `
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs text-slate-500">อายุการเลี้ยงเฉลี่ย / สูงสุด</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${agg.stage.cls}">${agg.count ? agg.stage.label : '-'}</span>
+            </div>
+            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${agg.avgAgeDays} / ${agg.maxAgeDays} วัน</div>
+            <div class="text-[11px] text-slate-400 mt-1">คำนวณจากวันปล่อยปลาแรกของแต่ละรอบ</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">ปลาคงเหลือรวม / อัตรารอด</div>
+            <div class="font-heading font-bold text-xl text-farm-aqua mt-1">${fmtNum(agg.sumRemaining)} ตัว</div>
+            <div class="text-[11px] text-emerald-700 font-semibold mt-1">อัตรารอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}% (ตายสะสม ${fmtNum(agg.sumDead)} ตัว)</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">น้ำหนักเฉลี่ย / รวมประเมิน</div>
+            <div class="font-heading font-bold text-xl text-farm-dark mt-1">${fmtNum(agg.latestAvgWeightG)} ก./ตัว</div>
+            <div class="text-[11px] text-slate-500 mt-1">น้ำหนักปลารวมในบ่อ ${fmtNum(agg.sumBiomassKg, 1)} กก.</div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
+            <div class="text-xs text-slate-500">อาหารสะสม / ค่า FCR</div>
+            <div class="font-heading font-bold text-xl text-emerald-700 mt-1">${fmtNum(agg.sumFeedKg, 1)} กก.</div>
+            <div class="text-[11px] text-slate-500 mt-1">FCR: <strong class="text-farm-dark">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</strong> • แนะนำ ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน</div>
+          </div>
+        `;
+
+        $('fsTableBody').innerHTML = rows.map(r => `
+          <tr class="hover:bg-farm-bg/50">
+            <td class="py-3 px-2">
+              <div class="font-heading font-semibold text-farm-dark">${escapeHTML(r.pond.code)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHTML(r.pond.name)}</div>
+            </td>
+            <td class="py-3 px-2">
+              <div class="font-medium">${escapeHTML(r.cycle.name)}</div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${r.cycle.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</span>
+            </td>
+            <td class="py-3 px-2 text-slate-600">${escapeHTML(r.stockingDate)}</td>
+            <td class="py-3 px-2 text-right">
+              <div class="font-heading font-bold text-farm-dark">${r.ageDays}</div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${r.stage.cls}">${r.stage.label}</span>
+            </td>
+            <td class="py-3 px-2 text-right">${fmtNum(r.initialFish)}</td>
+            <td class="py-3 px-2 text-right text-rose-600">${fmtNum(r.deadFish)}</td>
+            <td class="py-3 px-2 text-right text-slate-600">${fmtNum(r.harvestedFish)}</td>
+            <td class="py-3 px-2 text-right font-heading font-bold text-farm-aqua">${fmtNum(r.remainingFish)}</td>
+            <td class="py-3 px-2 text-right text-emerald-700 font-semibold">${r.survivalRate.toFixed(1)}%</td>
+            <td class="py-3 px-2 text-right">${r.avgWeightG > 0 ? fmtNum(r.avgWeightG) : '-'}</td>
+            <td class="py-3 px-2 text-right">${fmtNum(r.regularFeedKg, 1)}</td>
+            <td class="py-3 px-2 text-right">${fmtNum(r.fishHeadFeedKg, 1)}</td>
+            <td class="py-3 px-2 text-right font-heading font-bold">${fmtNum(r.totalFeedKg, 1)}</td>
+            <td class="py-3 px-2 text-right font-heading font-semibold">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
+            <td class="py-3 px-2 text-right font-heading font-semibold text-farm-dark">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก.' : '-'}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="15" class="py-8 text-center text-slate-400">ไม่พบข้อมูลรอบการเลี้ยงตามตัวกรองที่เลือก</td></tr>';
+
+        if ($('fsTableFoot')) {
+          $('fsTableFoot').innerHTML = rows.length ? `
+            <tr>
+              <td class="py-3 px-2 text-farm-dark" colspan="3">รวมทั้งหมด (${agg.count} รอบ)</td>
+              <td class="py-3 px-2 text-right">${agg.avgAgeDays} (เฉลี่ย)</td>
+              <td class="py-3 px-2 text-right">${fmtNum(agg.sumInitial)}</td>
+              <td class="py-3 px-2 text-right text-rose-600">${fmtNum(agg.sumDead)}</td>
+              <td class="py-3 px-2 text-right">${fmtNum(agg.sumHarvested)}</td>
+              <td class="py-3 px-2 text-right text-farm-aqua">${fmtNum(agg.sumRemaining)}</td>
+              <td class="py-3 px-2 text-right text-emerald-700">${agg.avgSurvivalRate.toFixed(1)}%</td>
+              <td class="py-3 px-2 text-right">${agg.latestAvgWeightG > 0 ? fmtNum(agg.latestAvgWeightG) : '-'}</td>
+              <td class="py-3 px-2 text-right">${fmtNum(agg.sumRegFeedKg, 1)}</td>
+              <td class="py-3 px-2 text-right">${fmtNum(agg.sumHeadFeedKg, 1)}</td>
+              <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumFeedKg, 1)}</td>
+              <td class="py-3 px-2 text-right">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</td>
+              <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumRecFeedKg, 1)} กก.</td>
+            </tr>
+          ` : '';
+        }
+
+        if ($('fsTimelineCountBadge')) {
+          $('fsTimelineCountBadge').textContent = `รวม ${timeline.length} เหตุการณ์`;
+        }
+
+        if ($('fsTimelineList')) {
+          $('fsTimelineList').innerHTML = timeline.map(ev => `
+            <div class="flex items-start gap-3 p-3 rounded-2xl bg-farm-bg/70 border border-emerald-900/10">
+              <div class="w-9 h-9 rounded-xl bg-white border border-emerald-900/10 flex items-center justify-center text-base shrink-0">${ev.icon}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${ev.badgeCls}">${ev.label}</span>
+                  <span class="font-heading font-semibold text-xs text-farm-dark">${escapeHTML(ev.pondCode)} • ${escapeHTML(ev.cycleName)}</span>
+                  <span class="text-[11px] text-slate-500 ml-auto">${escapeHTML(ev.date)}</span>
+                </div>
+                <p class="text-xs text-slate-700 mt-1">${escapeHTML(ev.detail)}</p>
+                <div class="text-[11px] text-slate-400 mt-0.5">ผู้บันทึก: ${escapeHTML(ev.recordedBy)}</div>
+              </div>
+            </div>
+          `).join('') || '<div class="py-8 text-center text-xs text-slate-400">ยังไม่มีประวัติเหตุการณ์การเลี้ยงตามตัวกรองที่เลือก</div>';
+        }
+      }
+
       // ==================== RENDER MODULE 6: P&L & ACCOUNTING REPORT ====================
       const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -2547,6 +3040,7 @@
         feeding: 'บันทึกอาหารเช้า กลางวัน เย็น',
         expenses: 'จัดการต้นทุนและจัดสรรค่าใช้จ่าย',
         harvest: 'บันทึกจับปลาและยอดขาย',
+        'farming-summary': 'สรุปการเลี้ยง',
         pnl: 'รายงานกำไร–ขาดทุน',
         system: 'แจ้งเตือน ซิงก์ข้อมูล และประวัติการทำงาน'
       };
@@ -2577,6 +3071,7 @@
         if (view === 'feeding') renderFeedingView();
         if (view === 'expenses') { updateExpenseCategories(); renderExpensesView(); }
         if (view === 'harvest') renderHarvestView();
+        if (view === 'farming-summary') renderFarmingSummaryView();
         if (view === 'pnl') renderPnlView();
         if (view === 'system') renderSystemView();
       }
@@ -3074,6 +3569,32 @@
         renderHarvestView();
         showToast(`บันทึกยอดขาย ${fmtTHB(totalRevenue)} และหักยอดปลาคงเหลือแล้ว`, 'success');
       });
+
+      // Farming Summary Filters, LINE Copy & CSV Export (All roles)
+      ['fsPondFilter', 'fsStatusFilter'].forEach(id => {
+        if ($(id)) $(id).addEventListener('change', renderFarmingSummaryView);
+      });
+
+      if ($('fsCopyLineBtn')) {
+        $('fsCopyLineBtn').addEventListener('click', async () => {
+          const text = buildFarmingSummaryLineText(getFsFilters());
+          const ok = await copyTextToClipboard(text);
+          if (ok) {
+            showToast('คัดลอกข้อความสรุปการเลี้ยงสำหรับส่ง LINE เรียบร้อยแล้ว', 'success');
+          } else {
+            showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาลองอีกครั้ง', 'error');
+          }
+        });
+      }
+
+      if ($('fsExportCsvBtn')) {
+        $('fsExportCsvBtn').addEventListener('click', () => {
+          const rows = buildFarmingSummaryCsvRows(getFsFilters());
+          const filename = `BerehFarm_Farming_Summary_${exportDateStamp()}.csv`;
+          downloadCsvFile(rows, filename);
+          showToast(`ส่งออกไฟล์สรุปการเลี้ยง (${filename}) เรียบร้อยแล้ว`, 'success');
+        });
+      }
 
       // P&L & Accounting Filters & Excel (CSV) Exports
       ['pnlPondFilter', 'pnlStatusFilter', 'pnlMonthFilter', 'pnlDateFrom', 'pnlDateTo'].forEach(id => {
