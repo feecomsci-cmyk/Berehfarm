@@ -742,11 +742,11 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">ตารางสรุปการเลี้ยงรายบ่อ / รายรอบ</h3>
-                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ</p>
+                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ <span data-owner-only="true">• คอลัมน์กำไร/หารสองแสดงเฉพาะ Owner และ Manager</span></p>
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs min-w-[1220px]">
+              <table id="fsTable" class="w-full text-left text-xs min-w-[1220px]">
                 <thead>
                   <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
                     <th class="py-3 px-2 rounded-l-lg">รหัส/ชื่อบ่อ</th>
@@ -763,7 +763,9 @@
                     <th class="py-3 px-2 text-right">หัวปลา (กก.)</th>
                     <th class="py-3 px-2 text-right">อาหารรวม (กก.)</th>
                     <th class="py-3 px-2 text-right">FCR</th>
-                    <th class="py-3 px-2 text-right rounded-r-lg">แนะนำ/วัน (3%)</th>
+                    <th id="fsThRecFeed" class="py-3 px-2 text-right">แนะนำ/วัน (3%)</th>
+                    <th id="fsThNetProfit" data-owner-only="true" class="py-3 px-2 text-right">กำไรสุทธิ (บาท)</th>
+                    <th id="fsThHalfProfit" data-owner-only="true" class="py-3 px-2 text-right rounded-r-lg">หารสอง (50%)</th>
                   </tr>
                 </thead>
                 <tbody id="fsTableBody" class="divide-y divide-slate-100"></tbody>
@@ -2183,6 +2185,17 @@
         );
       }
 
+      function fmtTHBExact(n) {
+        const num = Math.round((Number(n) || 0) * 100) / 100;
+        const sign = num < 0 ? '-' : '';
+        const abs = Math.abs(num);
+        const hasDec = Math.abs(abs - Math.round(abs)) > 0.001;
+        return sign + '฿' + abs.toLocaleString('th-TH', {
+          minimumFractionDigits: hasDec ? 2 : 0,
+          maximumFractionDigits: hasDec ? 2 : 0
+        });
+      }
+
       function getFarmingCycleSummary(cycle) {
         const m = getCycleMetrics(cycle.id);
         const ageInfo = getCycleAgeInfo(cycle);
@@ -2192,6 +2205,8 @@
         const recommendedFeedKg = (cycle.status === 'active' && m.estBiomassKg > 0)
           ? m.estBiomassKg * 0.03
           : 0;
+        const netProfit = Math.round((m.totalRevenue - m.totalCost) * 100) / 100;
+        const halfProfit = Math.round((netProfit / 2) * 100) / 100;
 
         return {
           pond: m.pond,
@@ -2214,7 +2229,11 @@
           fishHeadFeedKg: m.fishHeadFeedKg,
           totalFeedKg: m.totalFeedKg,
           fcr,
-          recommendedFeedKg
+          recommendedFeedKg,
+          totalRevenue: m.totalRevenue,
+          totalCost: m.totalCost,
+          netProfit,
+          halfProfit
         };
       }
 
@@ -2313,16 +2332,20 @@
         const sumOutputKg = rows.reduce((s, r) => s + r.totalOutputKg, 0);
         const overallFcr = sumOutputKg > 0 ? sumFeedKg / sumOutputKg : null;
         const sumRecFeedKg = rows.reduce((s, r) => s + r.recommendedFeedKg, 0);
+        const sumNetProfit = Math.round(rows.reduce((s, r) => s + r.netProfit, 0) * 100) / 100;
+        const sumHalfProfit = Math.round((sumNetProfit / 2) * 100) / 100;
 
         return {
           count, avgAgeDays, maxAgeDays, avgAge, maxAge, stage: maxAge.stage,
           sumInitial, sumDead, sumHarvested, sumRemaining, avgSurvivalRate,
           latestAvgWeightG, sumBiomassKg,
-          sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg
+          sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg,
+          sumNetProfit, sumHalfProfit
         };
       }
 
       function buildFarmingSummaryLineText(filters) {
+        const showFinance = canViewFinance();
         const cycles = getFilteredFsCycles(filters);
         const rows = cycles.map(c => getFarmingCycleSummary(c));
         const agg = computeFsAggregates(rows);
@@ -2341,9 +2364,12 @@
           `🐠 ปลาคงเหลือรวม: ${fmtNum(agg.sumRemaining)} ตัว (รอดเฉลี่ย ${agg.avgSurvivalRate.toFixed(1)}%)`,
           `⚖️ น้ำหนักเฉลี่ยล่าสุด: ${fmtNum(agg.latestAvgWeightG)} ก./ตัว (รวมประเมิน ${fmtNum(agg.sumBiomassKg, 1)} กก.)`,
           `🥣 อาหารสะสม: ${fmtNum(agg.sumFeedKg, 1)} กก. | FCR: ${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}`,
-          `📌 แนะนำให้อาหาร/วัน (3%): ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน`,
-          '━━━━━━━━━━━━━━'
+          `📌 แนะนำให้อาหาร/วัน (3%): ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน`
         ];
+        if (showFinance) {
+          lines.push(`💰 กำไรสุทธิรวม: ${fmtTHBExact(agg.sumNetProfit)} | หารสอง (50%): ${fmtTHBExact(agg.sumHalfProfit)}`);
+        }
+        lines.push('━━━━━━━━━━━━━━');
 
         if (!rows.length) {
           lines.push('ไม่พบข้อมูลรอบการเลี้ยงตามตัวกรองที่เลือก');
@@ -2354,27 +2380,35 @@
               `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | เฉลี่ย ${fmtNum(r.avgWeightG)} ก.`,
               `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
             );
+            if (showFinance) {
+              lines.push(`  กำไรสุทธิ ${fmtTHBExact(r.netProfit)} | หารสอง (50%) ${fmtTHBExact(r.halfProfit)}`);
+            }
           });
         }
         return lines.join('\n');
       }
 
       function buildFarmingSummaryCsvRows(filters) {
+        const showFinance = canViewFinance();
         const cycles = getFilteredFsCycles(filters);
         const rows = cycles.map(c => getFarmingCycleSummary(c));
         const agg = computeFsAggregates(rows);
 
-        const csvRows = [[
+        const headerRow = [
           'รหัสบ่อ', 'ชื่อบ่อ', 'รอบการเลี้ยง', 'สถานะรอบ', 'วันที่ปล่อย',
           'อายุ (เดือน / เป้า 4 เดือน)', 'อายุ (วัน)', 'ความคืบหน้าเทียบ 4 เดือน (%)', 'ระยะการเลี้ยง',
           'ปล่อยเริ่มต้น (ตัว)', 'ตายสะสม (ตัว)', 'จับแล้ว (ตัว)', 'คงเหลือ (ตัว)',
           'อัตรารอด (%)', 'น้ำหนักเฉลี่ย (กรัม)', 'น้ำหนักประเมินคงเหลือ (กก.)',
           'อาหารทั่วไป (กก.)', 'อาหารหัวปลา (กก.)', 'อาหารรวม (กก.)',
           'FCR', 'อาหารแนะนำต่อวัน 3% (กก.)'
-        ]];
+        ];
+        if (showFinance) {
+          headerRow.push('กำไรสุทธิ (บาท)', 'หารสอง 50% (บาท)');
+        }
+        const csvRows = [headerRow];
 
         rows.forEach(r => {
-          csvRows.push([
+          const dataRow = [
             r.pond.code,
             r.pond.name,
             r.cycle.name,
@@ -2396,10 +2430,14 @@
             Number(r.totalFeedKg.toFixed(2)),
             r.fcr != null ? Number(r.fcr.toFixed(2)) : '',
             r.recommendedFeedKg > 0 ? Number(r.recommendedFeedKg.toFixed(2)) : ''
-          ]);
+          ];
+          if (showFinance) {
+            dataRow.push(r.netProfit, r.halfProfit);
+          }
+          csvRows.push(dataRow);
         });
 
-        csvRows.push([
+        const totalRow = [
           'รวมทั้งหมด', '', `${agg.count} รอบ`, '', '',
           `เฉลี่ย ${agg.avgAge.monthsDecimal} เดือน`, agg.avgAgeDays, agg.avgAge.progressPct, agg.stage.label,
           agg.sumInitial, agg.sumDead, agg.sumHarvested, agg.sumRemaining,
@@ -2408,7 +2446,11 @@
           Number(agg.sumHeadFeedKg.toFixed(2)), Number(agg.sumFeedKg.toFixed(2)),
           agg.overallFcr != null ? Number(agg.overallFcr.toFixed(2)) : '',
           Number(agg.sumRecFeedKg.toFixed(2))
-        ]);
+        ];
+        if (showFinance) {
+          totalRow.push(agg.sumNetProfit, agg.sumHalfProfit);
+        }
+        csvRows.push(totalRow);
         return csvRows;
       }
 
@@ -2437,11 +2479,20 @@
 
       function renderFarmingSummaryView() {
         if (!$('fsSummaryCards')) return;
+        const showFinance = canViewFinance();
         const filters = getFsFilters();
         const cycles = getFilteredFsCycles(filters);
         const rows = cycles.map(c => getFarmingCycleSummary(c));
         const agg = computeFsAggregates(rows);
         const timeline = buildFarmingTimeline(filters);
+
+        if ($('fsThNetProfit')) $('fsThNetProfit').classList.toggle('hidden', !showFinance);
+        if ($('fsThHalfProfit')) $('fsThHalfProfit').classList.toggle('hidden', !showFinance);
+        if ($('fsThRecFeed')) $('fsThRecFeed').classList.toggle('rounded-r-lg', !showFinance);
+        if ($('fsTable')) {
+          $('fsTable').classList.toggle('min-w-[1440px]', showFinance);
+          $('fsTable').classList.toggle('min-w-[1220px]', !showFinance);
+        }
 
         if ($('fsFilterBadge')) {
           const pondLabel = filters.pondId === 'all'
@@ -2483,6 +2534,7 @@
           </div>
         `;
 
+        const colSpan = showFinance ? 17 : 15;
         $('fsTableBody').innerHTML = rows.map(r => `
           <tr class="hover:bg-farm-bg/50">
             <td class="py-3 px-2">
@@ -2516,8 +2568,12 @@
             <td class="py-3 px-2 text-right font-heading font-bold">${fmtNum(r.totalFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right font-heading font-semibold">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
             <td class="py-3 px-2 text-right font-heading font-semibold text-farm-dark">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก.' : '-'}</td>
+            ${showFinance ? `
+              <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap ${r.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtTHBExact(r.netProfit)}</td>
+              <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap ${r.halfProfit >= 0 ? 'text-teal-700' : 'text-rose-600'}">${fmtTHBExact(r.halfProfit)}</td>
+            ` : ''}
           </tr>
-        `).join('') || '<tr><td colspan="15" class="py-8 text-center text-slate-400">ไม่พบข้อมูลรอบการเลี้ยงตามตัวกรองที่เลือก</td></tr>';
+        `).join('') || `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">ไม่พบข้อมูลรอบการเลี้ยงตามตัวกรองที่เลือก</td></tr>`;
 
         if ($('fsTableFoot')) {
           $('fsTableFoot').innerHTML = rows.length ? `
@@ -2538,6 +2594,10 @@
               <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumFeedKg, 1)}</td>
               <td class="py-3 px-2 text-right">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</td>
               <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumRecFeedKg, 1)} กก.</td>
+              ${showFinance ? `
+                <td class="py-3 px-2 text-right whitespace-nowrap ${agg.sumNetProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtTHBExact(agg.sumNetProfit)}</td>
+                <td class="py-3 px-2 text-right whitespace-nowrap ${agg.sumHalfProfit >= 0 ? 'text-teal-700' : 'text-rose-600'}">${fmtTHBExact(agg.sumHalfProfit)}</td>
+              ` : ''}
             </tr>
           ` : '';
         }
