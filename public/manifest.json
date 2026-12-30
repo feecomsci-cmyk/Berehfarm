@@ -1,9 +1,12 @@
 {
-  "name": "CatfishPro — ระบบบริหารจัดการฟาร์มปลาดุก",
-  "short_name": "CatfishPro",
-  "description": "ระบบบริหารจัดการฟาร์มปลาดุกเชิงพาณิชย์ ครบ 7 โมดูล พร้อมรายงานกำไร-ขาดทุนและโหมดออฟไลน์",
+  "name": "บือเระฟาร์มปลา (Bereh Farm)",
+  "short_name": "บือเระฟาร์ม",
+  "description": "ระบบบริหารจัดการฟาร์มปลาดุกเชิงพาณิชย์ บือเระฟาร์มปลา รองรับการติดตั้งบนมือถือ (iOS/Android) และใช้งานออฟไลน์หน้าบ่อ",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F0F7F3",
   "theme_color": "#174D3B",
   "lang": "th",
@@ -12,7 +15,25 @@
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

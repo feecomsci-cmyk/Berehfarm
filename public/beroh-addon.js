@@ -284,8 +284,13 @@ document.addEventListener('DOMContentLoaded', function() {
     location.reload();
   };
 
-  /* ================= 4. ซิงก์ข้อมูลฟาร์มขึ้นฐานข้อมูล D1 (กันยิงซ้ำ + กันรีโหลดวนลูป) ================= */
+  /* ================= 4. ซิงก์ข้อมูลฟาร์มขึ้นฐานข้อมูล D1 (รองรับออฟไลน์ + กันข้อมูลเก่าทับข้อมูลใหม่) ================= */
+  var PENDING_SYNC_KEY = 'beroh_pending_sync';
+  var PENDING_SYNC_AT_KEY = 'beroh_pending_sync_at';
+  var LAST_CLOUD_SYNC_KEY = 'beroh_last_cloud_sync';
+
   var origSet = localStorage.setItem;
+  var origRemove = localStorage.removeItem;
   var isPulling = false;
   var lastPushedJson = null;
   var pushTimer = null;
@@ -293,15 +298,60 @@ document.addEventListener('DOMContentLoaded', function() {
   var pushInFlightJson = null;
   var isSaving = false;
 
-  function pushFarmData(jsonStr, immediate) {
-    if (!jsonStr || typeof jsonStr !== 'string') return Promise.resolve(false);
-    if (jsonStr === lastPushedJson) return Promise.resolve(true);
+  function isBrowserOnline() {
+    return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  }
 
+  function hasPendingSync() {
+    return localStorage.getItem(PENDING_SYNC_KEY) === 'true';
+  }
+
+  function emitSyncStatus(extra) {
+    try {
+      if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+        var detail = {
+          online: isBrowserOnline(),
+          pending: hasPendingSync(),
+          lastSyncAt: localStorage.getItem(LAST_CLOUD_SYNC_KEY) || null
+        };
+        if (extra && typeof extra === 'object') {
+          Object.keys(extra).forEach(function(k) { detail[k] = extra[k]; });
+        }
+        window.dispatchEvent(new CustomEvent('beroh:sync-status', { detail: detail }));
+      }
+    } catch (e) {}
+  }
+
+  function markPendingSync() {
+    origSet.call(localStorage, PENDING_SYNC_KEY, 'true');
+    origSet.call(localStorage, PENDING_SYNC_AT_KEY, new Date().toISOString());
+    emitSyncStatus({ pending: true });
+  }
+
+  function clearPendingSync() {
+    origRemove.call(localStorage, PENDING_SYNC_KEY);
+    origRemove.call(localStorage, PENDING_SYNC_AT_KEY);
+    origSet.call(localStorage, LAST_CLOUD_SYNC_KEY, new Date().toISOString());
+    emitSyncStatus({ pending: false, synced: true });
+  }
+
+  function isValidStateJson(jsonStr) {
+    if (!jsonStr || typeof jsonStr !== 'string') return false;
     try {
       var check = JSON.parse(jsonStr);
-      if (!check || typeof check !== 'object' || Array.isArray(check)) return Promise.resolve(false);
+      return !!(check && typeof check === 'object' && !Array.isArray(check));
     } catch (e) {
-      return Promise.resolve(false);
+      return false;
+    }
+  }
+
+  function pushFarmData(jsonStr, immediate, force) {
+    if (!isValidStateJson(jsonStr)) return Promise.resolve(false);
+    if (!force && jsonStr === lastPushedJson && !hasPendingSync()) return Promise.resolve(true);
+
+    // บันทึกสถานะรอซิงก์ทันทีถ้าข้อมูลเปลี่ยน เพื่อให้กู้คืนและซิงก์ต่อได้แม้ปิดแอปหรือเน็ตหลุดกลางคัน
+    if (jsonStr !== lastPushedJson || force) {
+      markPendingSync();
     }
 
     if (pushTimer) {
@@ -310,7 +360,11 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function sendNow() {
-      if (jsonStr === lastPushedJson) return Promise.resolve(true);
+      if (!force && jsonStr === lastPushedJson && !hasPendingSync()) return Promise.resolve(true);
+      if (!isBrowserOnline()) {
+        markPendingSync();
+        return Promise.resolve(false);
+      }
       if (pushInFlight && pushInFlightJson === jsonStr) return pushInFlight;
 
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -326,11 +380,14 @@ document.addEventListener('DOMContentLoaded', function() {
         .then(function(res) {
           if (res && res.ok) {
             lastPushedJson = jsonStr;
+            clearPendingSync();
             return true;
           }
+          markPendingSync();
           return false;
         })
         .catch(function() {
+          markPendingSync();
           return false;
         })
         .finally(function() {
@@ -354,43 +411,101 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 
-  // ดึงข้อมูลจาก D1 เมื่อเปิดหน้าเว็บ (รีโหลดได้สูงสุด 1 ครั้งต่อเซสชันถ้าข้อมูลต่างจากเครื่อง)
-  fetch('/api/data', { cache: 'no-store' })
-    .then(function(r) { return r.ok ? r.json() : null; })
-    .then(function(cloud) {
-      if (!cloud || typeof cloud !== 'object' || Array.isArray(cloud) || Object.keys(cloud).length === 0) {
-        return;
-      }
-      var cloudStr = JSON.stringify(cloud);
-      var currentLocal = localStorage.getItem(FARM_STATE_KEY);
+  function flushPendingSync(force) {
+    var localJson = localStorage.getItem(FARM_STATE_KEY);
+    if (!localJson || (!force && !hasPendingSync())) {
+      return Promise.resolve(false);
+    }
+    if (!isBrowserOnline()) {
+      emitSyncStatus({ online: false, pending: true });
+      return Promise.resolve(false);
+    }
+    return pushFarmData(localJson, true, !!force);
+  }
 
-      var normalizedLocal = currentLocal;
-      if (currentLocal) {
-        try {
-          normalizedLocal = JSON.stringify(JSON.parse(currentLocal));
-        } catch (e) {}
-      }
+  window.berohSync = {
+    hasPendingSync: hasPendingSync,
+    flushPendingSync: flushPendingSync,
+    isNavigatorOnline: isBrowserOnline,
+    getLastCloudSync: function() { return localStorage.getItem(LAST_CLOUD_SYNC_KEY) || null; }
+  };
 
-      if (normalizedLocal === cloudStr) {
-        lastPushedJson = cloudStr;
-        return;
+  // ดึงข้อมูลจาก D1 เมื่อเปิดหน้าเว็บ — หากมีข้อมูลออฟไลน์ค้างซิงก์อยู่ ห้ามเอาข้อมูลเก่าจาก Cloud มาทับ!
+  function syncOnStartup() {
+    if (hasPendingSync()) {
+      if (isBrowserOnline()) {
+        flushPendingSync(true);
+      } else {
+        emitSyncStatus({ online: false, pending: true });
       }
+      return;
+    }
 
-      if (sessionStorage.getItem(SYNC_RELOADED_KEY) !== '1') {
-        isPulling = true;
-        sessionStorage.setItem(SYNC_RELOADED_KEY, '1');
-        origSet.call(localStorage, FARM_STATE_KEY, cloudStr);
-        isPulling = false;
-        location.reload();
-      }
-    })
-    .catch(function() {});
+    if (!isBrowserOnline()) {
+      emitSyncStatus({ online: false, pending: false });
+      return;
+    }
+
+    fetch('/api/data', { cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(cloud) {
+        // ตรวจสอบซ้ำอีกครั้งเผื่อผู้ใช้เพิ่งแก้ไขข้อมูลระหว่างรอดาวน์โหลด
+        if (hasPendingSync()) {
+          flushPendingSync(true);
+          return;
+        }
+        if (!cloud || typeof cloud !== 'object' || Array.isArray(cloud) || Object.keys(cloud).length === 0) {
+          return;
+        }
+        var cloudStr = JSON.stringify(cloud);
+        var currentLocal = localStorage.getItem(FARM_STATE_KEY);
+
+        var normalizedLocal = currentLocal;
+        if (currentLocal) {
+          try {
+            normalizedLocal = JSON.stringify(JSON.parse(currentLocal));
+          } catch (e) {}
+        }
+
+        if (normalizedLocal === cloudStr) {
+          lastPushedJson = cloudStr;
+          origSet.call(localStorage, LAST_CLOUD_SYNC_KEY, new Date().toISOString());
+          emitSyncStatus({ online: true, pending: false });
+          return;
+        }
+
+        if (sessionStorage.getItem(SYNC_RELOADED_KEY) !== '1') {
+          isPulling = true;
+          sessionStorage.setItem(SYNC_RELOADED_KEY, '1');
+          origSet.call(localStorage, FARM_STATE_KEY, cloudStr);
+          origSet.call(localStorage, LAST_CLOUD_SYNC_KEY, new Date().toISOString());
+          isPulling = false;
+          location.reload();
+        }
+      })
+      .catch(function() {
+        emitSyncStatus({ online: isBrowserOnline(), pending: hasPendingSync() });
+      });
+  }
+
+  window.addEventListener('online', function() {
+    emitSyncStatus({ online: true, pending: hasPendingSync() });
+    if (hasPendingSync()) {
+      flushPendingSync(true);
+    }
+  });
+
+  window.addEventListener('offline', function() {
+    emitSyncStatus({ online: false, pending: hasPendingSync() });
+  });
+
+  syncOnStartup();
 
   // ดักเฉพาะคีย์ข้อมูลหลักของแอป (catfish_farm_pro_v1) และ debounce กันยิงซ้ำ
   localStorage.setItem = function(key, val) {
     origSet.apply(this, arguments);
     if (!isPulling && key === FARM_STATE_KEY) {
-      pushFarmData(val, false);
+      pushFarmData(val, false, false);
     }
   };
 
@@ -512,9 +627,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // เขียนด้วย origSet โดยตรง เพื่อป้องกันการยิง POST /api/data ซ้ำ 2 รอบ
     origSet.call(localStorage, FARM_STATE_KEY, jsonStr);
+    markPendingSync();
     sessionStorage.setItem(SYNC_RELOADED_KEY, '1');
 
-    pushFarmData(jsonStr, true).finally(function() {
+    if (!isBrowserOnline()) {
+      isSaving = false;
+      location.reload();
+      return;
+    }
+
+    pushFarmData(jsonStr, true, true).finally(function() {
       isSaving = false;
       location.reload();
     });

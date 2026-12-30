@@ -4,7 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#174D3B" />
-  <title>CatfishPro — ระบบบริหารจัดการบือเระฟาร์มปลา</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="บือเระฟาร์ม" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+  <title>บือเระฟาร์มปลา (Bereh Farm) — ระบบบริหารจัดการฟาร์มปลาดุก</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
@@ -178,7 +186,14 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <!-- Install App Button (Android/Chrome prompt or iOS Safari guide) -->
+          <button id="pwaInstallBtn" type="button" class="hidden inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-heading font-semibold bg-farm-dark text-white hover:bg-farm-mid transition-colors shadow-sm" title="ติดตั้งแอปลงมือถือ">
+            <span>📲</span>
+            <span class="hidden sm:inline">ติดตั้งแอปลงมือถือ</span>
+            <span class="sm:hidden">ติดตั้ง</span>
+          </button>
+
           <!-- Online / Offline Sync Pill -->
           <button id="toggleNetworkBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100" title="คลิกเพื่อสลับโหมดออนไลน์ / ออฟไลน์">
             <span id="netStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -197,6 +212,12 @@
           </span>
         </div>
       </header>
+
+      <!-- Service Worker Update Banner -->
+      <div id="swUpdateBanner" class="hidden px-4 sm:px-6 py-2.5 bg-farm-aqua text-white text-xs font-heading flex items-center justify-between gap-3">
+        <span>✨ มีเวอร์ชันใหม่ของแอปบือเระฟาร์มปลาพร้อมใช้งาน</span>
+        <button id="swUpdateApplyBtn" type="button" class="px-3 py-1 rounded-lg bg-white text-farm-dark font-semibold hover:bg-emerald-50 transition-colors shrink-0">อัปเดตเดี๋ยวนี้</button>
+      </div>
 
       <!-- Main Views -->
       <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
@@ -822,8 +843,13 @@
                   <span class="text-slate-500">ซิงก์ล่าสุดเมื่อ:</span>
                   <strong id="sysLastSync" class="font-heading">เมื่อสักครู่</strong>
                 </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-500">สถานะแอปออฟไลน์ (PWA):</span>
+                  <strong id="sysSwStatus" class="font-heading text-slate-600">กำลังตรวจสอบ...</strong>
+                </div>
               </div>
               <div class="flex flex-wrap gap-2.5">
+                <button id="sysPwaInstallBtn" type="button" class="hidden px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-farm-dark hover:bg-farm-mid transition-colors">📲 ติดตั้งแอปลงมือถือ</button>
                 <button id="sysToggleOfflineBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">จำลองโหมดออฟไลน์ / ออนไลน์</button>
                 <button id="sysForceSyncBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua">ซิงก์ข้อมูลเดี๋ยวนี้</button>
                 <button id="backupJsonBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm">สำรองข้อมูล (JSON)</button>
@@ -1011,6 +1037,37 @@
           <button type="submit" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-aqua">บันทึกน้ำหนัก</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- iOS Safari Install Guide Modal -->
+  <div id="iosInstallModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+      <div class="px-6 py-4 hero-gradient text-white flex items-center justify-between">
+        <h3 class="font-heading font-bold text-base">📲 ติดตั้งแอปบน iPhone / iPad</h3>
+        <button type="button" data-close-modal="iosInstallModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4 text-xs sm:text-sm text-slate-700">
+        <p class="text-slate-600">ทำตาม 3 ขั้นตอนง่ายๆ ในเบราว์เซอร์ <strong>Safari</strong> เพื่อติดตั้ง <strong>บือเระฟาร์มปลา</strong> ลงหน้าจอโฮม:</p>
+        <ol class="space-y-3">
+          <li class="flex items-start gap-3 p-3 rounded-2xl bg-farm-bg border border-emerald-900/10">
+            <span class="w-6 h-6 rounded-full bg-farm-dark text-white font-heading font-bold text-xs flex items-center justify-center shrink-0">1</span>
+            <span>แตะปุ่ม <strong>แชร์ (Share)</strong> <span class="inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">⎙ / ↑</span> ที่แถบด้านล่างของ Safari</span>
+          </li>
+          <li class="flex items-start gap-3 p-3 rounded-2xl bg-farm-bg border border-emerald-900/10">
+            <span class="w-6 h-6 rounded-full bg-farm-dark text-white font-heading font-bold text-xs flex items-center justify-center shrink-0">2</span>
+            <span>เลื่อนลงแล้วแตะเมนู <strong>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</strong></span>
+          </li>
+          <li class="flex items-start gap-3 p-3 rounded-2xl bg-farm-bg border border-emerald-900/10">
+            <span class="w-6 h-6 rounded-full bg-farm-dark text-white font-heading font-bold text-xs flex items-center justify-center shrink-0">3</span>
+            <span>แตะ <strong>"เพิ่ม" (Add)</strong> ที่มุมขวาบน เพื่อสร้างไอคอนแอปบนหน้าจอมือถือ</span>
+          </li>
+        </ol>
+        <p class="text-[11px] text-slate-500">หลังติดตั้งแล้วสามารถเปิดใช้งานจดบันทึกหน้าบ่อได้เต็มหน้าจอแม้ไม่มีสัญญาณอินเทอร์เน็ต</p>
+        <div class="flex justify-end">
+          <button type="button" data-close-modal="iosInstallModal" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm">เข้าใจแล้ว</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1387,36 +1444,50 @@
         if (window.lucide) lucide.createIcons();
       }
 
+      function isRealOnline() {
+        const navOnline = (typeof navigator === 'undefined') ? true : navigator.onLine !== false;
+        return Boolean(db.isOnline && navOnline);
+      }
+
+      function hasCloudPendingSync() {
+        try { return localStorage.getItem('beroh_pending_sync') === 'true'; } catch (e) { return false; }
+      }
+
       function updateNetworkUI() {
         const btn = $('toggleNetworkBtn');
         const dot = $('netStatusDot');
         const txt = $('netStatusText');
+        const online = isRealOnline();
+        const cloudPending = hasCloudPendingSync();
         const qCount = db.pendingSyncQueue.length;
+        const needSync = cloudPending || qCount > 0;
 
-        if (db.isOnline) {
-          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-          txt.textContent = qCount > 0 ? `ออนไลน์ • รอซิงก์ (${qCount})` : 'ออนไลน์ • ซิงก์แล้ว';
+        if (online) {
+          btn.className = needSync
+            ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'
+            : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+          dot.className = needSync ? 'w-2 h-2 rounded-full bg-sky-500 animate-pulse' : 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          txt.textContent = needSync ? (qCount > 0 ? `ออนไลน์ • รอซิงก์ (${qCount})` : 'ออนไลน์ • รอซิงก์ขึ้น D1') : 'ออนไลน์ • ซิงก์แล้ว';
         } else {
           btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-heading font-semibold border transition-all bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100';
           dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-          txt.textContent = `ออฟไลน์ (${qCount} รอซิงก์)`;
+          txt.textContent = qCount > 0 ? `ออฟไลน์ (${qCount} รอซิงก์)` : (cloudPending ? 'ออฟไลน์ • รอซิงก์เมื่อมีเน็ต' : 'ออฟไลน์ • บันทึกในเครื่อง');
         }
 
         const syncBtn = $('syncNowBtn');
-        syncBtn.classList.toggle('hidden', qCount === 0);
-        $('syncQueueCountText').textContent = `ซิงก์ (${qCount})`;
+        syncBtn.classList.toggle('hidden', !needSync);
+        $('syncQueueCountText').textContent = qCount > 0 ? `ซิงก์ (${qCount})` : 'ซิงก์เลย';
 
         if ($('sysNetLabel')) {
-          $('sysNetLabel').textContent = db.isOnline ? 'ออนไลน์ (Online)' : 'ออฟไลน์ (บันทึกลงเครื่อง)';
-          $('sysNetLabel').className = db.isOnline ? 'text-emerald-700 font-heading' : 'text-amber-700 font-heading';
-          $('sysQueueCount').textContent = `${qCount} รายการ`;
+          $('sysNetLabel').textContent = online ? (cloudPending ? 'ออนไลน์ (มีข้อมูลรอซิงก์ขึ้น D1)' : 'ออนไลน์ (Online)') : 'ออฟไลน์ (บันทึกลงเครื่อง)';
+          $('sysNetLabel').className = online ? (cloudPending ? 'text-sky-700 font-heading' : 'text-emerald-700 font-heading') : 'text-amber-700 font-heading';
+          $('sysQueueCount').textContent = cloudPending && qCount === 0 ? 'รอซิงก์ขึ้น Cloud' : `${qCount} รายการ`;
           $('sysLastSync').textContent = db.lastSyncTime;
         }
       }
 
-      function performSync() {
-        if (!db.isOnline) {
+      async function performSync() {
+        if (!isRealOnline()) {
           showToast('ขณะนี้อยู่ในโหมดออฟไลน์ กรุณากลับมาออนไลน์เพื่อซิงก์ขึ้น Cloud', 'error');
           return;
         }
@@ -1424,6 +1495,18 @@
         db.pendingSyncQueue = [];
         db.lastSyncTime = 'วันนี้ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
         saveState();
+
+        if (window.berohSync && typeof window.berohSync.flushPendingSync === 'function') {
+          const ok = await window.berohSync.flushPendingSync(true);
+          updateNetworkUI();
+          if (ok) {
+            showToast(count > 0 ? `ซิงก์ข้อมูลออฟไลน์ ${count} รายการขึ้น Cloud D1 สำเร็จ` : 'ซิงก์ข้อมูลล่าสุดขึ้น Cloud D1 เรียบร้อยแล้ว', 'success');
+          } else {
+            showToast('ยังไม่สามารถส่งข้อมูลขึ้นเซิร์ฟเวอร์ได้ ระบบเก็บข้อมูลไว้ในเครื่องและจะซิงก์ให้อัตโนมัติเมื่อมีเน็ต', 'error');
+          }
+          return;
+        }
+
         showToast(count > 0 ? `ซิงก์ข้อมูลออฟไลน์ ${count} รายการขึ้น Cloud สำเร็จ (ไม่ซ้ำซ้อน)` : 'ข้อมูลทั้งหมดเป็นปัจจุบันแล้ว', 'success');
       }
 
@@ -3088,6 +3171,157 @@
         reader.readAsText(file);
       });
 
+      // ==================== PWA: INSTALL PROMPT, SERVICE WORKER & LIVE NETWORK ====================
+      let deferredInstallPrompt = null;
+      let waitingSwWorker = null;
+      let swRefreshing = false;
+
+      function isStandaloneMode() {
+        const mq = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        const iosStandalone = (typeof navigator !== 'undefined' && navigator.standalone === true);
+        return Boolean(mq || iosStandalone);
+      }
+
+      function isIosSafari() {
+        if (typeof navigator === 'undefined') return false;
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isOtherBrowser = /CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
+        return isIOS && !isOtherBrowser;
+      }
+
+      function updateInstallButtons() {
+        const shouldShow = !isStandaloneMode() && (Boolean(deferredInstallPrompt) || isIosSafari());
+        ['pwaInstallBtn', 'sysPwaInstallBtn'].forEach(id => {
+          const el = $(id);
+          if (el) el.classList.toggle('hidden', !shouldShow);
+        });
+      }
+
+      function handleInstallClick() {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(choice => {
+            if (choice && choice.outcome === 'accepted') {
+              showToast('กำลังติดตั้งแอปบือเระฟาร์มปลาลงมือถือ...', 'success');
+            }
+            deferredInstallPrompt = null;
+            updateInstallButtons();
+          }).catch(() => {});
+          return;
+        }
+        if (isIosSafari()) {
+          openModal('iosInstallModal');
+          if (window.lucide) lucide.createIcons();
+          return;
+        }
+        showToast('เปิดเมนูเบราว์เซอร์แล้วเลือก "เพิ่มไปยังหน้าจอโฮม" เพื่อติดตั้งแอป', 'info');
+      }
+
+      function setSwStatus(text, cls) {
+        const el = $('sysSwStatus');
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'font-heading ' + (cls || 'text-slate-600');
+      }
+
+      function showSwUpdateBanner(worker) {
+        waitingSwWorker = worker;
+        const banner = $('swUpdateBanner');
+        if (banner) banner.classList.remove('hidden');
+        setSwStatus('มีอัปเดตเวอร์ชันใหม่พร้อมติดตั้ง', 'text-farm-aqua');
+      }
+
+      function setupPwa() {
+        ['pwaInstallBtn', 'sysPwaInstallBtn'].forEach(id => {
+          if ($(id)) $(id).addEventListener('click', handleInstallClick);
+        });
+
+        const applyUpdateBtn = $('swUpdateApplyBtn');
+        if (applyUpdateBtn) {
+          applyUpdateBtn.addEventListener('click', () => {
+            if (waitingSwWorker) {
+              waitingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+            } else {
+              location.reload();
+            }
+          });
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          updateInstallButtons();
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          updateInstallButtons();
+          showToast('ติดตั้งแอปบือเระฟาร์มปลาเรียบร้อยแล้ว 🎉', 'success');
+        });
+
+        updateInstallButtons();
+
+        // ซิงก์แถบสถานะออนไลน์/ออฟไลน์ตามสัญญาณเน็ตจริงของอุปกรณ์
+        window.addEventListener('online', () => {
+          db.isOnline = true;
+          updateNetworkUI();
+          showToast(hasCloudPendingSync() ? 'กลับมาออนไลน์แล้ว กำลังซิงก์ข้อมูลออฟไลน์ขึ้น Cloud...' : 'กลับมาเชื่อมต่ออินเทอร์เน็ตแล้ว', 'info');
+        });
+
+        window.addEventListener('offline', () => {
+          updateNetworkUI();
+          showToast('ไม่มีสัญญาณอินเทอร์เน็ต — ระบบสลับเป็นโหมดออฟไลน์อัตโนมัติ (บันทึกในเครื่องได้ปกติ)', 'error');
+        });
+
+        window.addEventListener('beroh:sync-status', (e) => {
+          const detail = (e && e.detail) || {};
+          if (detail.synced) {
+            db.lastSyncTime = 'วันนี้ ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+          }
+          updateNetworkUI();
+        });
+
+        // ลงทะเบียน Service Worker พร้อมตรวจจับเวอร์ชันใหม่
+        const isHttp = (window.location && (window.location.protocol === 'https:' || window.location.protocol === 'http:'));
+        if (isHttp && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').then((reg) => {
+            setSwStatus('พร้อมใช้งานออฟไลน์ (PWA)', 'text-emerald-700');
+
+            if (reg.waiting) {
+              showSwUpdateBanner(reg.waiting);
+            }
+
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  showSwUpdateBanner(newWorker);
+                }
+              });
+            });
+
+            // ตรวจเช็กอัปเดตเมื่อผู้ใช้กลับมาเปิดแอป
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+                reg.update().catch(() => {});
+              }
+            });
+          }).catch(() => {
+            setSwStatus('ยังไม่พร้อมใช้งานออฟไลน์', 'text-amber-700');
+          });
+
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (swRefreshing) return;
+            swRefreshing = true;
+            location.reload();
+          });
+        } else {
+          setSwStatus('ไม่รองรับในเบราว์เซอร์นี้', 'text-slate-400');
+        }
+      }
+
       // ==================== INIT ====================
       function init() {
         const today = new Date();
@@ -3096,6 +3330,7 @@
         applyRolePermissions();
         updateNetworkUI();
         switchView('dashboard');
+        setupPwa();
         if (window.lucide) lucide.createIcons();
       }
 
