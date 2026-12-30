@@ -2330,6 +2330,7 @@
         const sumRegFeedKg = rows.reduce((s, r) => s + r.regularFeedKg, 0);
         const sumHeadFeedKg = rows.reduce((s, r) => s + r.fishHeadFeedKg, 0);
         const sumFeedKg = rows.reduce((s, r) => s + r.totalFeedKg, 0);
+        const sumHarvestWeightKg = rows.reduce((s, r) => s + r.totalHarvestWeightKg, 0);
         const sumOutputKg = rows.reduce((s, r) => s + r.totalOutputKg, 0);
         const overallFcr = sumOutputKg > 0 ? sumFeedKg / sumOutputKg : null;
         const sumRecFeedKg = rows.reduce((s, r) => s + r.recommendedFeedKg, 0);
@@ -2341,7 +2342,7 @@
         return {
           count, avgAgeDays, maxAgeDays, avgAge, maxAge, stage: maxAge.stage,
           sumInitial, sumDead, sumHarvested, sumRemaining, avgSurvivalRate,
-          latestAvgWeightG, sumBiomassKg,
+          latestAvgWeightG, sumBiomassKg, sumHarvestWeightKg,
           sumRegFeedKg, sumHeadFeedKg, sumFeedKg, sumOutputKg, overallFcr, sumRecFeedKg,
           sumTotalCost, sumTotalRevenue, sumNetProfit, sumHalfProfit
         };
@@ -2496,53 +2497,59 @@
           });
         };
 
+        const fmtKgCell = (val) => {
+          const num = Math.round((Number(val) || 0) * 100) / 100;
+          return num.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+        };
+
         const thStyle = 'background-color: #174D3B; color: #FFFFFF; font-weight: bold; text-align: center; vertical-align: middle; border: 1px solid #cbd5e1; padding: 6px 10px; white-space: nowrap;';
         const tdBase = 'border: 1px solid #cbd5e1; padding: 6px 10px; vertical-align: middle;';
         const tdLeft = tdBase + ' text-align: left;';
         const tdCenter = tdBase + ' text-align: center;';
-        const tdRight = tdBase + ' text-align: right; mso-number-format: "#,##0";';
-        const tdRight1 = tdBase + ' text-align: right; mso-number-format: "#,##0.0";';
-        const tdRight2 = tdBase + ' text-align: right; mso-number-format: "#,##0.00";';
+        const tdRight = tdBase + ' text-align: right; mso-number-format: &quot;#,##0&quot;;';
+        const tdKg = tdBase + ' text-align: right; font-weight: bold; mso-number-format: &quot;#,##0.00&quot;;';
+        const tdRight2 = tdBase + ' text-align: right; mso-number-format: &quot;#,##0.00&quot;;';
 
         const headers = [
-          'รหัสบ่อ', 'ชื่อบ่อ', 'รอบการเลี้ยง', 'สถานะรอบ', 'วันที่ปล่อย',
-          'อายุ (เดือน / เป้า 4 เดือน)', 'ระยะการเลี้ยง',
-          'ปล่อยเริ่มต้น (ตัว)', 'ตายสะสม (ตัว)', 'จับแล้ว (ตัว)', 'คงเหลือ (ตัว)',
-          'อัตรารอด (%)', 'น้ำหนักเฉลี่ย (กรัม)',
-          'อาหารทั่วไป (กก.)', 'อาหารหัวปลา (กก.)', 'อาหารรวม (กก.)',
-          'FCR', 'แนะนำ/วัน 3% (กก.)'
+          'บ่อ / รอบการเลี้ยง',
+          'อายุการเลี้ยง (เดือน / เป้า 4 เดือน)',
+          'ปล่อยเริ่มต้น (ตัว)',
+          'คงเหลือ (ตัว)',
+          'น้ำหนักปลาจับขายรวม (กก.)',
+          'น้ำหนักปลารวมประเมินในบ่อ (กก.)',
+          'อาหารรวมทั้งหมด (กก.)',
+          'ค่า FCR'
         ];
         if (showFinance) {
-          headers.push('รวมค่าใช้จ่ายทั้งหมด (บาท)', 'รายได้ขาย (บาท)', 'กำไรสุทธิ (บาท)', 'หารสอง 50% (บาท)');
+          headers.push(
+            'รวมค่าใช้จ่ายทั้งหมด (บาท)',
+            'ยอดขายรวม (บาท)',
+            'กำไรสุทธิ (บาท)',
+            'หารสอง 50% (บาท)'
+          );
         }
         const colCount = headers.length;
 
         const bodyHtml = rows.length ? rows.map((r, idx) => {
           const bg = idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+          const statusText = r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว';
           const profitColor = r.netProfit >= 0 ? '#15803D' : '#DC2626';
           const halfColor = r.halfProfit >= 0 ? '#0F766E' : '#DC2626';
           const stageBg = r.ageInfo.isOverdue ? '#FEE2E2' : (r.ageDays > 90 ? '#FEF3C7' : (r.ageDays > 60 ? '#DCFCE7' : '#E0F2FE'));
           const stageColor = r.ageInfo.isOverdue ? '#B91C1C' : (r.ageDays > 90 ? '#92400E' : (r.ageDays > 60 ? '#166534' : '#075985'));
 
           return `<tr style="background-color: ${bg};">
-            <td style="${tdCenter} font-weight: bold; color: #174D3B;">${escapeHTML(r.pond.code)}</td>
-            <td style="${tdLeft}">${escapeHTML(r.pond.name)}</td>
-            <td style="${tdLeft}">${escapeHTML(r.cycle.name)}</td>
-            <td style="${tdCenter}">${r.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</td>
-            <td style="${tdCenter}">${escapeHTML(r.stockingDate)}</td>
-            <td style="${tdCenter}">${escapeHTML(r.ageInfo.monthsDecimal)} เดือน (${escapeHTML(r.ageInfo.monthsText)} / ${r.ageInfo.progressPct}%)</td>
-            <td style="${tdCenter} background-color: ${stageBg}; color: ${stageColor}; font-weight: bold;">${escapeHTML(r.stage.label)}</td>
+            <td style="${tdLeft}"><strong>${escapeHTML(r.pond.code)} — ${escapeHTML(r.pond.name)}</strong><br/><span style="font-size: 9pt; color: #475569;">${escapeHTML(r.cycle.name)} • ${statusText}</span></td>
+            <td style="${tdCenter} background-color: ${stageBg}; color: ${stageColor};"><strong>${escapeHTML(r.ageInfo.monthsDecimal)} เดือน</strong> (${escapeHTML(r.ageInfo.monthsText)} / ${r.ageInfo.progressPct}%)<br/><span style="font-size: 9pt; font-weight: bold;">${escapeHTML(r.stage.label)}</span></td>
             <td style="${tdRight}">${fmtNum(r.initialFish)}</td>
-            <td style="${tdRight} color: #DC2626;">${fmtNum(r.deadFish)}</td>
-            <td style="${tdRight}">${fmtNum(r.harvestedFish)}</td>
             <td style="${tdRight} font-weight: bold; color: #0369A1;">${fmtNum(r.remainingFish)}</td>
-            <td style="${tdRight1} color: #15803D;">${r.survivalRate.toFixed(1)}%</td>
-            <td style="${tdRight}">${r.avgWeightG > 0 ? fmtNum(r.avgWeightG) : '-'}</td>
-            <td style="${tdRight1}">${fmtNum(r.regularFeedKg, 1)}</td>
-            <td style="${tdRight1}">${fmtNum(r.fishHeadFeedKg, 1)}</td>
-            <td style="${tdRight1} font-weight: bold;">${fmtNum(r.totalFeedKg, 1)}</td>
-            <td style="${tdRight2}">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
-            <td style="${tdRight1}">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) : '-'}</td>
+            <td style="${tdKg} color: #0369A1;">${fmtKgCell(r.totalHarvestWeightKg)}</td>
+            <td style="${tdKg} color: #174D3B;">${fmtKgCell(r.estBiomassKg)}</td>
+            <td style="${tdKg} color: #1E293B;">${fmtKgCell(r.totalFeedKg)}</td>
+            <td style="${tdRight2} font-weight: bold;">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
             ${showFinance ? `
               <td style="${tdRight2} font-weight: bold; color: #1E293B;">${fmtCurrencyCell(r.totalCost)}</td>
               <td style="${tdRight2} font-weight: bold; color: #0369A1;">${fmtCurrencyCell(r.totalRevenue)}</td>
@@ -2557,25 +2564,19 @@
         const footStyle = 'background-color: #DCFCE7; font-weight: bold; border: 1px solid #cbd5e1; padding: 6px 10px; vertical-align: middle;';
 
         const footHtml = rows.length ? `<tr style="background-color: #DCFCE7; font-weight: bold;">
-          <td colspan="5" style="${footStyle} text-align: left; color: #14532D;">รวมทั้งหมด (${agg.count} รอบ)</td>
+          <td style="${footStyle} text-align: left; color: #14532D;">รวมทั้งหมด (${agg.count} รอบ)</td>
           <td style="${footStyle} text-align: center; color: #14532D;">เฉลี่ย ${escapeHTML(agg.avgAge.monthsDecimal)} เดือน (${agg.avgAge.progressPct}%)</td>
-          <td style="${footStyle} text-align: center; color: #14532D;">${escapeHTML(agg.stage.label)}</td>
           <td style="${footStyle} text-align: right;">${fmtNum(agg.sumInitial)}</td>
-          <td style="${footStyle} text-align: right; color: #DC2626;">${fmtNum(agg.sumDead)}</td>
-          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumHarvested)}</td>
           <td style="${footStyle} text-align: right; color: #0369A1;">${fmtNum(agg.sumRemaining)}</td>
-          <td style="${footStyle} text-align: right; color: #15803D;">${agg.avgSurvivalRate.toFixed(1)}%</td>
-          <td style="${footStyle} text-align: right;">${agg.latestAvgWeightG > 0 ? fmtNum(agg.latestAvgWeightG) : '-'}</td>
-          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumRegFeedKg, 1)}</td>
-          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumHeadFeedKg, 1)}</td>
-          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumFeedKg, 1)}</td>
+          <td style="${footStyle} text-align: right; font-weight: bold; color: #0369A1; mso-number-format: &quot;#,##0.00&quot;;">${fmtKgCell(agg.sumHarvestWeightKg)}</td>
+          <td style="${footStyle} text-align: right; font-weight: bold; color: #174D3B; mso-number-format: &quot;#,##0.00&quot;;">${fmtKgCell(agg.sumBiomassKg)}</td>
+          <td style="${footStyle} text-align: right; font-weight: bold; color: #1E293B; mso-number-format: &quot;#,##0.00&quot;;">${fmtKgCell(agg.sumFeedKg)}</td>
           <td style="${footStyle} text-align: right;">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</td>
-          <td style="${footStyle} text-align: right;">${fmtNum(agg.sumRecFeedKg, 1)}</td>
           ${showFinance ? `
-            <td style="${footStyle} text-align: right; color: #1E293B;">${fmtCurrencyCell(agg.sumTotalCost)}</td>
-            <td style="${footStyle} text-align: right; color: #0369A1;">${fmtCurrencyCell(agg.sumTotalRevenue)}</td>
-            <td style="${footStyle} text-align: right; color: ${footProfitColor};">${fmtCurrencyCell(agg.sumNetProfit)}</td>
-            <td style="${footStyle} text-align: right; color: ${footHalfColor};">${fmtCurrencyCell(agg.sumHalfProfit)}</td>
+            <td style="${footStyle} text-align: right; color: #1E293B; mso-number-format: &quot;#,##0.00&quot;;">${fmtCurrencyCell(agg.sumTotalCost)}</td>
+            <td style="${footStyle} text-align: right; color: #0369A1; mso-number-format: &quot;#,##0.00&quot;;">${fmtCurrencyCell(agg.sumTotalRevenue)}</td>
+            <td style="${footStyle} text-align: right; color: ${footProfitColor}; mso-number-format: &quot;#,##0.00&quot;;">${fmtCurrencyCell(agg.sumNetProfit)}</td>
+            <td style="${footStyle} text-align: right; color: ${footHalfColor}; mso-number-format: &quot;#,##0.00&quot;;">${fmtCurrencyCell(agg.sumHalfProfit)}</td>
           ` : ''}
         </tr>` : '';
 
