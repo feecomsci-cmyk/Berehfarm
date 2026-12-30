@@ -233,12 +233,17 @@
 
           <!-- Pond Status Cards -->
           <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
-            <div class="flex items-center justify-between mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">สถานะบ่อปลาที่กำลังเลี้ยง</h3>
                 <p class="text-xs text-slate-500">คำนวณจำนวนปลาคงเหลือ อัตรารอด และน้ำหนักเฉลี่ยอัตโนมัติ</p>
               </div>
-              <button type="button" data-go-view="ponds" class="text-xs font-heading font-semibold text-farm-aqua hover:underline">จัดการบ่อทั้งหมด →</button>
+              <div class="flex items-center gap-2">
+                <button id="dashAddPondBtn" type="button" data-manage-pond="true" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-white btn-farm inline-flex items-center gap-1">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i> เพิ่มบ่อใหม่
+                </button>
+                <button type="button" data-go-view="ponds" class="text-xs font-heading font-semibold text-farm-aqua hover:underline">จัดการบ่อทั้งหมด →</button>
+              </div>
             </div>
             <div id="dashboardPondCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
           </div>
@@ -289,7 +294,7 @@
               <p class="text-xs text-slate-500">แยกประวัติแต่ละรอบการเลี้ยงชัดเจน ปิดรอบได้โดยไม่กระทบข้อมูลเดิม</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button id="openAddPondBtn" type="button" data-owner-only="true" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm inline-flex items-center gap-1.5">
+              <button id="openAddPondBtn" type="button" data-manage-pond="true" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm inline-flex items-center gap-1.5">
                 <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มบ่อใหม่
               </button>
               <button id="openMortalityModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-rose-600 hover:bg-rose-700 inline-flex items-center gap-1.5 transition-colors">
@@ -300,6 +305,9 @@
               </button>
             </div>
           </div>
+
+          <!-- Pond Status Summary -->
+          <div id="pondsSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
           <!-- Ponds & Cycles Cards -->
           <div id="pondsManagementGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
@@ -777,14 +785,15 @@
 
   <!-- ==================== MODALS ==================== -->
 
-  <!-- Add Pond Modal -->
+  <!-- Add / Edit Pond Modal -->
   <div id="pondModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter max-h-[92vh] overflow-y-auto">
       <div class="px-6 py-4 hero-gradient text-white flex items-center justify-between">
-        <h3 class="font-heading font-bold text-base">เพิ่มบ่อปลาใหม่</h3>
+        <h3 id="pondModalTitle" class="font-heading font-bold text-base">เพิ่มบ่อปลาใหม่</h3>
         <button type="button" data-close-modal="pondModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form id="pondForm" class="p-6 space-y-3.5">
+        <input id="pEditId" type="hidden" value="" />
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="pCode" class="block text-xs font-heading font-semibold text-slate-600 mb-1">รหัสบ่อ</label>
@@ -792,12 +801,35 @@
           </div>
           <div>
             <label for="pSize" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ขนาดบ่อ (ตร.ม.)</label>
-            <input id="pSize" type="number" min="1" required placeholder="400" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+            <input id="pSize" type="number" min="1" step="0.1" required placeholder="400" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
           </div>
         </div>
         <div>
           <label for="pName" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ชื่อบ่อ</label>
           <input id="pName" type="text" required placeholder="เช่น บ่อดิน 4 (โซนท้ายฟาร์ม)" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="pType" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ประเภทบ่อ</label>
+            <select id="pType" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15">
+              <option value="บ่อดิน">บ่อดิน</option>
+              <option value="บ่อปูน">บ่อปูน</option>
+              <option value="กระชัง">กระชัง</option>
+            </select>
+          </div>
+          <div>
+            <label for="pCapacity" class="block text-xs font-heading font-semibold text-slate-600 mb-1">ความจุสูงสุด (ตัว)</label>
+            <input id="pCapacity" type="number" min="0" step="1" required placeholder="10000" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15" />
+          </div>
+        </div>
+        <div>
+          <label for="pStatus" class="block text-xs font-heading font-semibold text-slate-600 mb-1">สถานะบ่อ</label>
+          <select id="pStatus" class="w-full px-3.5 py-2 rounded-xl text-sm bg-farm-bg border border-emerald-900/15">
+            <option value="กำลังเลี้ยง">กำลังเลี้ยง</option>
+            <option value="พักบ่อ">พักบ่อ</option>
+            <option value="ว่าง">ว่าง</option>
+          </select>
+          <p id="pondStatusHint" class="text-[11px] text-slate-500 mt-1"></p>
         </div>
         <div>
           <label for="pNote" class="block text-xs font-heading font-semibold text-slate-600 mb-1">รายละเอียดเพิ่มเติม</label>
@@ -805,9 +837,34 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" data-close-modal="pondModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm">สร้างบ่อและเปิดรอบแรก</button>
+          <button id="pondSubmitBtn" type="submit" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white btn-farm">สร้างบ่อและเปิดรอบแรก</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Delete Pond Confirmation Modal -->
+  <div id="deletePondModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-xl overflow-hidden view-enter">
+      <div class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="trash-2" class="w-5 h-5"></i>
+          <h3 class="font-heading font-bold text-base">ยืนยันการลบบ่อปลา</h3>
+        </div>
+        <button type="button" data-close-modal="deletePondModal" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div id="deletePondInfo" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1"></div>
+        <div id="deletePondWarning" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5"></div>
+        <label id="deletePondConfirmWrap" class="hidden flex items-start gap-2 text-xs text-slate-700 cursor-pointer select-none">
+          <input id="deletePondConfirmCheck" type="checkbox" class="mt-0.5 accent-rose-600" />
+          <span>ฉันเข้าใจและยืนยันที่จะลบบ่อนี้พร้อมประวัติการเลี้ยงและข้อมูลที่เกี่ยวข้องทั้งหมด</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="deletePondModal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100">ยกเลิก</button>
+          <button id="confirmDeletePondBtn" type="button" class="px-5 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">ยืนยันลบบ่อ</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -926,9 +983,9 @@
         pendingSyncQueue: [],
         lastSyncTime: 'วันนี้ 09:00 น.',
         ponds: [
-          { id: 'P1', code: 'P-01', name: 'บ่อดิน 1 (หน้าฟาร์ม)', sizeSqm: 400, note: 'บ่อดินลึก 1.5 ม. พร้อมเครื่องตีน้ำ' },
-          { id: 'P2', code: 'P-02', name: 'บ่อดิน 2 (กลางฟาร์ม)', sizeSqm: 350, note: 'บ่อดินเลี้ยงปลาดุกบิ๊กอุย' },
-          { id: 'P3', code: 'P-03', name: 'บ่อซีเมนต์ 3 (อนุบาล/ขุน)', sizeSqm: 200, note: 'บ่อปูนระบบถ่ายน้ำสะดวก' }
+          { id: 'P1', code: 'P-01', name: 'บ่อดิน 1 (หน้าฟาร์ม)', sizeSqm: 400, pondType: 'บ่อดิน', capacity: 12000, status: 'กำลังเลี้ยง', note: 'บ่อดินลึก 1.5 ม. พร้อมเครื่องตีน้ำ' },
+          { id: 'P2', code: 'P-02', name: 'บ่อดิน 2 (กลางฟาร์ม)', sizeSqm: 350, pondType: 'บ่อดิน', capacity: 10000, status: 'กำลังเลี้ยง', note: 'บ่อดินเลี้ยงปลาดุกบิ๊กอุย' },
+          { id: 'P3', code: 'P-03', name: 'บ่อซีเมนต์ 3 (อนุบาล/ขุน)', sizeSqm: 200, pondType: 'บ่อปูน', capacity: 8000, status: 'กำลังเลี้ยง', note: 'บ่อปูนระบบถ่ายน้ำสะดวก' }
         ],
         cycles: [
           { id: 'CY1', pondId: 'P1', name: 'รอบที่ 3/2569', startDate: '2026-10-01', endDate: null, status: 'active' },
@@ -1022,6 +1079,92 @@
       }
 
       // ==================== CORE FINANCIAL & PRODUCTION CALCULATIONS ====================
+      function escapeHTML(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function getEffectiveRole() {
+        try {
+          const raw = localStorage.getItem('beroh_current_user');
+          if (raw) {
+            const u = JSON.parse(raw);
+            const r = String((u && u.role) || '');
+            if (r.includes('Staff')) return 'Staff';
+            if (r.includes('Manager')) return 'Manager';
+            if (r.includes('Owner')) return 'Owner';
+          }
+        } catch (e) {}
+        return (db.currentUser && db.currentUser.role) || 'Owner';
+      }
+
+      function canManagePonds() {
+        return getEffectiveRole() !== 'Staff';
+      }
+
+      function inferPondType(pond) {
+        if (pond && ['บ่อดิน', 'บ่อปูน', 'กระชัง'].includes(pond.pondType)) return pond.pondType;
+        const text = `${(pond && pond.name) || ''} ${(pond && pond.note) || ''}`;
+        if (text.includes('กระชัง')) return 'กระชัง';
+        if (text.includes('ปูน') || text.includes('ซีเมนต์')) return 'บ่อปูน';
+        return 'บ่อดิน';
+      }
+
+      function getPondStatus(pond) {
+        if (!pond) return 'ว่าง';
+        const hasActive = db.cycles.some(c => c.pondId === pond.id && c.status === 'active');
+        if (['กำลังเลี้ยง', 'พักบ่อ', 'ว่าง'].includes(pond.status)) {
+          if (hasActive && pond.status !== 'กำลังเลี้ยง') return 'กำลังเลี้ยง';
+          return pond.status;
+        }
+        return hasActive ? 'กำลังเลี้ยง' : 'พักบ่อ';
+      }
+
+      function getPondStatusBadgeClass(status) {
+        if (status === 'กำลังเลี้ยง') return 'bg-emerald-100 text-emerald-800';
+        if (status === 'ว่าง') return 'bg-sky-100 text-sky-800';
+        return 'bg-amber-100 text-amber-800';
+      }
+
+      function getPondCounts() {
+        const counts = { total: db.ponds.length, active: 0, resting: 0, empty: 0 };
+        db.ponds.forEach(p => {
+          const st = getPondStatus(p);
+          if (st === 'กำลังเลี้ยง') counts.active += 1;
+          else if (st === 'ว่าง') counts.empty += 1;
+          else counts.resting += 1;
+        });
+        return counts;
+      }
+
+      function getPondHistorySummary(pondId) {
+        const pondCycles = db.cycles.filter(c => c.pondId === pondId);
+        const cycleIds = new Set(pondCycles.map(c => c.id));
+        const activeCycle = pondCycles.find(c => c.status === 'active') || null;
+        const remainingFish = activeCycle ? getCycleMetrics(activeCycle.id).remainingFish : 0;
+        const stockingsCount = db.stockings.filter(s => s.pondId === pondId || cycleIds.has(s.cycleId)).length;
+        const feedingsCount = db.feedings.filter(f => f.pondId === pondId || cycleIds.has(f.cycleId)).length;
+        const harvestsCount = db.harvests.filter(h => h.pondId === pondId || cycleIds.has(h.cycleId)).length;
+        const mortalitiesCount = db.mortalities.filter(m => m.pondId === pondId || cycleIds.has(m.cycleId)).length;
+        const weighingsCount = db.weighings.filter(w => w.pondId === pondId || cycleIds.has(w.cycleId)).length;
+        const expensesCount = db.expenses.filter(e =>
+          (e.scope === 'pond' && (e.pondId === pondId || cycleIds.has(e.cycleId))) ||
+          (e.scope === 'shared' && (e.allocations || []).some(a => a.pondId === pondId || cycleIds.has(a.cycleId)))
+        ).length;
+        const totalHistoryRecords = pondCycles.length + stockingsCount + feedingsCount + harvestsCount + mortalitiesCount + weighingsCount + expensesCount;
+        return {
+          pondCycles, cycleIds, activeCycle, remainingFish,
+          cyclesCount: pondCycles.length,
+          stockingsCount, feedingsCount, harvestsCount,
+          mortalitiesCount, weighingsCount, expensesCount,
+          totalHistoryRecords
+        };
+      }
+
       function getPond(pondId) {
         return db.ponds.find(p => p.id === pondId) || { code: '?', name: 'ไม่พบบ่อ' };
       }
@@ -1100,40 +1243,65 @@
 
       function populateActiveCycleSelects() {
         const activeCycles = db.cycles.filter(c => c.status === 'active');
-        const optionsHTML = activeCycles.map(c => `<option value="${c.id}">${getCycleLabel(c.id)}</option>`).join('');
+        const optionsHTML = activeCycles.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(getCycleLabel(c.id))}</option>`).join('');
         ['stCycle', 'fdCycle', 'expCycle', 'hvCycle', 'mtCycle', 'wgCycle'].forEach(id => {
           const el = $(id);
-          if (el) el.innerHTML = optionsHTML || '<option value="">ไม่มีรอบที่กำลังเลี้ยง</option>';
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = optionsHTML || '<option value="">ไม่มีรอบที่กำลังเลี้ยง</option>';
+          if (prev && activeCycles.some(c => c.id === prev)) el.value = prev;
         });
 
-        const pondFilterHTML = '<option value="all">ทุกบ่อ</option>' + db.ponds.map(p => `<option value="${p.id}">${p.code} - ${p.name}</option>`).join('');
+        const pondFilterHTML = '<option value="all">ทุกบ่อ</option>' + db.ponds.map(p => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.code)} - ${escapeHTML(p.name)}</option>`).join('');
         ['stFilterPond', 'fdFilterPond'].forEach(id => {
           const el = $(id);
-          if (el) el.innerHTML = pondFilterHTML;
+          if (!el) return;
+          const prev = el.value || 'all';
+          el.innerHTML = pondFilterHTML;
+          if (prev === 'all' || db.ponds.some(p => p.id === prev)) el.value = prev;
+          else el.value = 'all';
         });
 
         const growthSel = $('dashGrowthPondSelect');
         if (growthSel) {
           const prev = growthSel.value;
-          growthSel.innerHTML = activeCycles.map(c => `<option value="${c.id}">${getCycleLabel(c.id)}</option>`).join('');
+          growthSel.innerHTML = activeCycles.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(getCycleLabel(c.id))}</option>`).join('');
           if (prev && activeCycles.some(c => c.id === prev)) growthSel.value = prev;
         }
       }
 
+      function refreshAllPondUI() {
+        populateActiveCycleSelects();
+        renderDashboard();
+        renderPondsView();
+        renderStockingView();
+        renderFeedingView();
+        renderHarvestView();
+        if ($('expScope')) renderAllocationInputs();
+        renderExpensesView();
+        renderPnlView();
+        if (window.lucide) lucide.createIcons();
+      }
+
       // ==================== ROLE & NETWORK UI ====================
       function applyRolePermissions() {
-        const isOwner = db.currentUser.role === 'Owner';
+        const effRole = getEffectiveRole();
+        const isOwner = effRole === 'Owner';
+        const allowPondManage = canManagePonds();
         $('sidebarAvatar').textContent = db.currentUser.initials;
         $('sidebarUserName').textContent = db.currentUser.name;
-        $('sidebarUserRole').textContent = isOwner ? 'เจ้าของฟาร์ม (Owner)' : 'พนักงานฟาร์ม (Staff)';
-        $('topRoleBadge').innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-farm-aqua"></i><span>${db.currentUser.role}</span>`;
+        $('sidebarUserRole').textContent = effRole === 'Owner' ? 'เจ้าของฟาร์ม (Owner)' : effRole === 'Manager' ? 'ผู้จัดการฟาร์ม (Manager)' : 'พนักงานฟาร์ม (Staff)';
+        $('topRoleBadge').innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-farm-aqua"></i><span>${escapeHTML(effRole)}</span>`;
 
         document.querySelectorAll('[data-owner-only="true"]').forEach(el => {
-          el.classList.toggle('hidden', !isOwner);
+          el.classList.toggle('hidden', effRole === 'Staff');
         });
-        $('ownerNavHeader').classList.toggle('hidden', !isOwner);
+        document.querySelectorAll('[data-manage-pond="true"]').forEach(el => {
+          el.classList.toggle('hidden', !allowPondManage);
+        });
+        $('ownerNavHeader').classList.toggle('hidden', effRole === 'Staff');
 
-        if (!isOwner && (currentView === 'expenses' || currentView === 'pnl')) {
+        if (effRole === 'Staff' && (currentView === 'expenses' || currentView === 'pnl')) {
           switchView('dashboard');
         }
         if (window.lucide) lucide.createIcons();
@@ -1184,6 +1352,7 @@
         const activeCycles = db.cycles.filter(c => c.status === 'active');
         const allMetrics = db.cycles.map(c => getCycleMetrics(c.id));
         const activeMetrics = activeCycles.map(c => getCycleMetrics(c.id));
+        const pondCounts = getPondCounts();
 
         const totalRemaining = activeMetrics.reduce((s, m) => s + m.remainingFish, 0);
         const totalStocked = allMetrics.reduce((s, m) => s + m.initialFish, 0);
@@ -1194,11 +1363,12 @@
         const netProfit = totalRev - totalCost;
         const avgWeightAll = activeMetrics.length ? Math.round(activeMetrics.reduce((s, m) => s + m.avgWeightG, 0) / activeMetrics.length) : 0;
 
-        $('dashHeroSubtitle').textContent = `บ่อที่กำลังเลี้ยง ${activeCycles.length} จาก ${db.ponds.length} บ่อ • ปลาคงเหลือรวม ${fmtNum(totalRemaining)} ตัว • อาหารใช้สะสม ${fmtNum(totalFeedKg)} กก.`;
+        $('dashHeroSubtitle').textContent = `บ่อที่กำลังเลี้ยง ${pondCounts.active} จาก ${pondCounts.total} บ่อ • ปลาคงเหลือรวม ${fmtNum(totalRemaining)} ตัว • อาหารใช้สะสม ${fmtNum(totalFeedKg)} กก.`;
 
-        const isOwner = db.currentUser.role === 'Owner';
+        const isOwner = getEffectiveRole() !== 'Staff';
+        const allowManage = canManagePonds();
         const kpis = [
-          { label: 'บ่อทั้งหมด / กำลังเลี้ยง', val: `${db.ponds.length} / ${activeCycles.length} บ่อ`, sub: 'พร้อมใช้งานทุกบ่อ', icon: 'waves', color: 'bg-farm-dark text-white' },
+          { label: 'บ่อทั้งหมด / กำลังเลี้ยง', val: `${pondCounts.total} / ${pondCounts.active} บ่อ`, sub: `พักบ่อ ${pondCounts.resting} • ว่าง ${pondCounts.empty} บ่อ (กดเพื่อจัดการ)`, icon: 'waves', color: 'bg-farm-dark text-white', goView: 'ponds' },
           { label: 'ปลาคงเหลือทั้งหมด', val: `${fmtNum(totalRemaining)} ตัว`, sub: `ปล่อย ${fmtNum(totalStocked)} • ตาย ${fmtNum(totalDead)}`, icon: 'fish', color: 'bg-farm-aqua text-white' },
           { label: 'อาหารที่ใช้สะสม', val: `${fmtNum(totalFeedKg, 1)} กก.`, sub: `น้ำหนักเฉลี่ย ${avgWeightAll} กรัม/ตัว`, icon: 'utensils', color: 'bg-emerald-600 text-white' },
           isOwner
@@ -1207,7 +1377,7 @@
         ];
 
         $('dashboardKpiGrid').innerHTML = kpis.map(k => `
-          <div class="card-hover bg-white rounded-2xl p-4 sm:p-5 shadow-card border border-emerald-900/5">
+          <div ${k.goView ? `data-go-view="${k.goView}"` : ''} class="card-hover bg-white rounded-2xl p-4 sm:p-5 shadow-card border border-emerald-900/5 ${k.goView ? 'cursor-pointer' : ''}">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs text-slate-500 font-medium truncate">${k.label}</div>
@@ -1221,14 +1391,20 @@
           </div>
         `).join('');
 
-        $('dashboardPondCards').innerHTML = activeMetrics.map(m => `
+        $('dashboardPondCards').innerHTML = activeMetrics.map(m => {
+          const pType = inferPondType(m.pond);
+          const capText = Number(m.pond.capacity) > 0 ? `ความจุ ${fmtNum(m.pond.capacity)} ตัว` : '';
+          return `
           <div class="p-4 rounded-2xl bg-farm-bg border border-emerald-900/10 space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="px-2 py-0.5 rounded-md bg-farm-dark text-white text-[10px] font-heading font-bold">${m.pond.code}</span>
-                <span class="font-heading font-bold text-sm text-farm-dark ml-1.5">${m.pond.name}</span>
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center flex-wrap gap-1.5">
+                  <span class="px-2 py-0.5 rounded-md bg-farm-dark text-white text-[10px] font-heading font-bold">${escapeHTML(m.pond.code)}</span>
+                  <span class="font-heading font-bold text-sm text-farm-dark truncate">${escapeHTML(m.pond.name)}</span>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-1">${escapeHTML(pType)}${capText ? ` • ${capText}` : ''}</div>
               </div>
-              <span class="text-[11px] font-semibold text-farm-aqua">${m.cycle.name}</span>
+              <span class="text-[11px] font-semibold text-farm-aqua shrink-0">${escapeHTML(m.cycle.name)}</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center">
               <div class="bg-white rounded-xl p-2">
@@ -1248,8 +1424,13 @@
               <span>ประมาณน้ำหนักจับ: <strong class="text-farm-dark">${fmtNum(m.estBiomassKg, 1)} กก.</strong></span>
               ${isOwner ? `<span>ทุนสะสม: <strong class="text-farm-dark">${fmtTHB(m.totalCost)}</strong></span>` : ''}
             </div>
+            <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-emerald-900/10">
+              <button type="button" data-edit-pond="${escapeHTML(m.pond.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>
+              ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(m.pond.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
+            </div>
           </div>
-        `).join('') || '<div class="col-span-full text-center py-6 text-xs text-slate-400">ยังไม่มีบ่อที่กำลังเลี้ยง</div>';
+          `;
+        }).join('') || '<div class="col-span-full text-center py-6 text-xs text-slate-400">ยังไม่มีบ่อที่กำลังเลี้ยง</div>';
 
         renderDashboardCharts(allMetrics);
         if (window.lucide) lucide.createIcons();
@@ -1345,26 +1526,47 @@
 
       // ==================== RENDER MODULE 1: PONDS ====================
       function renderPondsView() {
-        const isOwner = db.currentUser.role === 'Owner';
+        const allowManage = canManagePonds();
+        const pondCounts = getPondCounts();
+
+        if ($('pondsSummaryGrid')) {
+          const cards = [
+            { label: 'บ่อทั้งหมด', val: `${pondCounts.total} บ่อ`, cls: 'bg-farm-dark text-white' },
+            { label: 'กำลังเลี้ยง', val: `${pondCounts.active} บ่อ`, cls: 'bg-emerald-600 text-white' },
+            { label: 'พักบ่อ', val: `${pondCounts.resting} บ่อ`, cls: 'bg-amber-500 text-white' },
+            { label: 'ว่าง', val: `${pondCounts.empty} บ่อ`, cls: 'bg-sky-600 text-white' }
+          ];
+          $('pondsSummaryGrid').innerHTML = cards.map(c => `
+            <div class="rounded-2xl p-3.5 shadow-card ${c.cls}">
+              <div class="text-[11px] opacity-85 font-medium">${c.label}</div>
+              <div class="font-heading font-bold text-lg sm:text-xl mt-0.5">${c.val}</div>
+            </div>
+          `).join('');
+        }
+
         $('pondsManagementGrid').innerHTML = db.ponds.map(pond => {
           const pondCycles = db.cycles.filter(c => c.pondId === pond.id);
           const active = pondCycles.find(c => c.status === 'active');
           const m = active ? getCycleMetrics(active.id) : null;
           const closedCount = pondCycles.filter(c => c.status === 'closed').length;
+          const pType = inferPondType(pond);
+          const pStatus = getPondStatus(pond);
+          const statusCls = getPondStatusBadgeClass(pStatus);
+          const capacity = Number(pond.capacity) || 0;
+          const usedPct = (m && capacity > 0) ? Math.min(100, Math.round((m.remainingFish / capacity) * 100)) : 0;
 
           return `
             <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5 space-y-4">
               <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-lg bg-farm-dark text-white text-xs font-heading font-bold">${pond.code}</span>
-                    <h3 class="font-heading font-bold text-base text-farm-dark">${pond.name}</h3>
+                <div class="min-w-0">
+                  <div class="flex items-center flex-wrap gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-farm-dark text-white text-xs font-heading font-bold">${escapeHTML(pond.code)}</span>
+                    <h3 class="font-heading font-bold text-base text-farm-dark truncate">${escapeHTML(pond.name)}</h3>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-heading font-semibold">${escapeHTML(pType)}</span>
                   </div>
-                  <p class="text-xs text-slate-500 mt-1">ขนาด ${pond.sizeSqm} ตร.ม. • ${pond.note || '-'} • ประวัติปิดรอบ ${closedCount} รอบ</p>
+                  <p class="text-xs text-slate-500 mt-1">ขนาด ${fmtNum(pond.sizeSqm, 1)} ตร.ม.${capacity > 0 ? ` • ความจุสูงสุด ${fmtNum(capacity)} ตัว` : ''} • ${escapeHTML(pond.note || '-')} • ประวัติปิดรอบ ${closedCount} รอบ</p>
                 </div>
-                ${active
-                  ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-heading font-semibold bg-emerald-100 text-emerald-800">${active.name}</span>`
-                  : `<span class="px-2.5 py-1 rounded-full text-[11px] font-heading font-semibold bg-slate-100 text-slate-600">พักบ่อ</span>`}
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-heading font-semibold shrink-0 ${statusCls}">${active ? escapeHTML(active.name) : escapeHTML(pStatus)}</span>
               </div>
 
               ${m ? `
@@ -1386,19 +1588,37 @@
                     <div class="font-heading font-bold text-sm text-farm-dark">${m.avgWeightG} ก.</div>
                   </div>
                 </div>
-                ${isOwner ? `
-                  <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" data-close-cycle="${active.id}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors">ปิดรอบการเลี้ยงนี้</button>
-                  </div>` : ''}
+                ${capacity > 0 ? `
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] text-slate-500">
+                      <span>อัตราการใช้ความจุบ่อ</span>
+                      <span class="font-heading font-semibold ${usedPct > 90 ? 'text-rose-600' : 'text-farm-dark'}">${usedPct}% (${fmtNum(m.remainingFish)} / ${fmtNum(capacity)})</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full ${usedPct > 90 ? 'bg-rose-500' : 'bg-farm-aqua'}" style="width:${usedPct}%"></div>
+                    </div>
+                  </div>
+                ` : ''}
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <div class="flex flex-wrap gap-1.5">
+                    <button type="button" data-edit-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>
+                    ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
+                  </div>
+                  ${allowManage ? `<button type="button" data-close-cycle="${escapeHTML(active.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors">ปิดรอบการเลี้ยงนี้</button>` : ''}
+                </div>
               ` : `
                 <div class="p-4 rounded-xl bg-slate-50 text-center space-y-2">
-                  <p class="text-xs text-slate-500">บ่อนี้อยู่ระหว่างพักบ่อ ยังไม่มีรอบการเลี้ยงที่เปิดอยู่</p>
-                  ${isOwner ? `<button type="button" data-new-cycle="${pond.id}" class="px-4 py-1.5 rounded-xl text-xs font-heading font-semibold text-white btn-farm">+ เปิดรอบการเลี้ยงใหม่</button>` : ''}
+                  <p class="text-xs text-slate-500">${pStatus === 'ว่าง' ? 'บ่อนี้ว่างพร้อมเปิดรอบการเลี้ยงใหม่' : 'บ่อนี้อยู่ระหว่างพักบ่อ ยังไม่มีรอบการเลี้ยงที่เปิดอยู่'}</p>
+                  ${allowManage ? `<button type="button" data-new-cycle="${escapeHTML(pond.id)}" class="px-4 py-1.5 rounded-xl text-xs font-heading font-semibold text-white btn-farm">+ เปิดรอบการเลี้ยงใหม่</button>` : ''}
+                </div>
+                <div class="flex flex-wrap items-center justify-start gap-1.5 pt-2 border-t border-slate-100">
+                  <button type="button" data-edit-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>
+                  ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
                 </div>
               `}
             </div>
           `;
-        }).join('');
+        }).join('') || '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-sm text-slate-400 shadow-card border border-emerald-900/5">ยังไม่มีบ่อปลาในระบบ กด "+ เพิ่มบ่อใหม่" เพื่อเริ่มต้น</div>';
 
         $('weighingHistoryBody').innerHTML = [...db.weighings].reverse().map(w => `
           <tr>
@@ -1771,14 +1991,31 @@
           return;
         }
 
+        const editPondBtn = e.target.closest('[data-edit-pond]');
+        if (editPondBtn) {
+          openEditPondModal(editPondBtn.dataset.editPond);
+          return;
+        }
+
+        const delPondBtn = e.target.closest('[data-delete-pond]');
+        if (delPondBtn) {
+          openDeletePondModal(delPondBtn.dataset.deletePond);
+          return;
+        }
+
         const closeCy = e.target.closest('[data-close-cycle]');
         if (closeCy) {
+          if (!canManagePonds()) { showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่ปิดรอบได้', 'error'); return; }
           const cy = db.cycles.find(c => c.id === closeCy.dataset.closeCycle);
           if (cy) {
             cy.status = 'closed';
             cy.endDate = todayISO();
+            const pond = db.ponds.find(p => p.id === cy.pondId);
+            if (pond && !db.cycles.some(c => c.pondId === pond.id && c.status === 'active')) {
+              pond.status = 'พักบ่อ';
+            }
             saveState('รอบการเลี้ยง', `ปิดรอบ ${getCycleLabel(cy.id)} เรียบร้อยแล้ว`);
-            switchView('ponds');
+            refreshAllPondUI();
             showToast(`ปิดรอบ ${cy.name} และเก็บประวัติย้อนหลังเรียบร้อยแล้ว`, 'success');
           }
           return;
@@ -1786,12 +2023,15 @@
 
         const newCy = e.target.closest('[data-new-cycle]');
         if (newCy) {
+          if (!canManagePonds()) { showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่เปิดรอบได้', 'error'); return; }
           const pid = newCy.dataset.newCycle;
+          const pond = db.ponds.find(p => p.id === pid);
+          if (pond) pond.status = 'กำลังเลี้ยง';
           const count = db.cycles.filter(c => c.pondId === pid).length + 1;
           const cy = { id: 'CY' + Date.now(), pondId: pid, name: `รอบที่ ${count}/2569`, startDate: todayISO(), endDate: null, status: 'active' };
           db.cycles.push(cy);
           saveState('รอบการเลี้ยง', `เปิดรอบใหม่ ${getCycleLabel(cy.id)}`);
-          switchView('ponds');
+          refreshAllPondUI();
           showToast(`เปิด${cy.name} สำเร็จ พร้อมปล่อยลูกปลาได้ทันที`, 'success');
           return;
         }
@@ -1800,23 +2040,224 @@
       // Dashboard Growth Pond Change
       $('dashGrowthPondSelect').addEventListener('change', () => renderDashboardCharts(db.cycles.map(c => getCycleMetrics(c.id))));
 
+      // Pond Management Modals (Add / Edit / Delete)
+      let pendingDeletePondId = null;
+
+      function updatePondStatusHint() {
+        const editId = $('pEditId').value;
+        const selectedStatus = $('pStatus').value;
+        const hintEl = $('pondStatusHint');
+        if (!hintEl) return;
+
+        if (!editId) {
+          hintEl.textContent = selectedStatus === 'กำลังเลี้ยง'
+            ? 'ระบบจะเปิดรอบการเลี้ยงแรกให้อัตโนมัติ เพื่อให้เลือกบ่อนี้ในหน้าปล่อยปลา ให้อาหาร และจับขายได้ทันที'
+            : 'บ่อนี้จะถูกบันทึกในสถานะพักบ่อ/ว่าง และสามารถเปิดรอบการเลี้ยงใหม่ภายหลังได้';
+          return;
+        }
+
+        const hasActive = db.cycles.some(c => c.pondId === editId && c.status === 'active');
+        if (selectedStatus === 'กำลังเลี้ยง' && !hasActive) {
+          hintEl.textContent = 'ระบบจะเปิดรอบการเลี้ยงใหม่ให้อัตโนมัติ เพื่อให้เลือกใช้งานในหน้าปล่อยปลา/ให้อาหาร/จับขายได้ทันที';
+        } else if (selectedStatus !== 'กำลังเลี้ยง' && hasActive) {
+          hintEl.textContent = 'การเปลี่ยนสถานะจาก "กำลังเลี้ยง" จะปิดรอบปัจจุบันและเก็บประวัติไว้ให้อัตโนมัติ';
+        } else {
+          hintEl.textContent = '';
+        }
+      }
+
+      function openAddPondModal() {
+        if (!canManagePonds()) {
+          showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่เพิ่มบ่อได้', 'error');
+          return;
+        }
+        $('pondForm').reset();
+        $('pEditId').value = '';
+        $('pType').value = 'บ่อดิน';
+        $('pStatus').value = 'กำลังเลี้ยง';
+        $('pCapacity').value = '';
+        $('pondModalTitle').textContent = 'เพิ่มบ่อปลาใหม่';
+        $('pondSubmitBtn').textContent = 'บันทึกและเพิ่มบ่อใหม่';
+        updatePondStatusHint();
+        openModal('pondModal');
+      }
+
+      function openEditPondModal(pondId) {
+        const pond = db.ponds.find(p => p.id === pondId);
+        if (!pond) return;
+        $('pondForm').reset();
+        $('pEditId').value = pond.id;
+        $('pCode').value = pond.code || '';
+        $('pName').value = pond.name || '';
+        $('pSize').value = pond.sizeSqm != null ? pond.sizeSqm : '';
+        $('pType').value = inferPondType(pond);
+        $('pCapacity').value = pond.capacity != null ? pond.capacity : 0;
+        $('pStatus').value = getPondStatus(pond);
+        $('pNote').value = pond.note || '';
+        $('pondModalTitle').textContent = `แก้ไขข้อมูลบ่อ ${pond.code}`;
+        $('pondSubmitBtn').textContent = 'บันทึกการแก้ไข';
+        updatePondStatusHint();
+        openModal('pondModal');
+      }
+
+      function openDeletePondModal(pondId) {
+        if (!canManagePonds()) {
+          showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่ลบบ่อได้', 'error');
+          return;
+        }
+        const pond = db.ponds.find(p => p.id === pondId);
+        if (!pond) return;
+
+        pendingDeletePondId = pondId;
+        const summary = getPondHistorySummary(pondId);
+        const pType = inferPondType(pond);
+        const pStatus = getPondStatus(pond);
+
+        $('deletePondInfo').innerHTML = `
+          <div class="font-heading font-bold text-sm text-farm-dark">${escapeHTML(pond.code)} — ${escapeHTML(pond.name)}</div>
+          <div>ประเภท: <strong>${escapeHTML(pType)}</strong> • ขนาด: <strong>${fmtNum(pond.sizeSqm, 1)} ตร.ม.</strong> • สถานะ: <strong>${escapeHTML(pStatus)}</strong></div>
+        `;
+
+        const warnEl = $('deletePondWarning');
+        const confirmWrap = $('deletePondConfirmWrap');
+        const confirmCheck = $('deletePondConfirmCheck');
+        const confirmBtn = $('confirmDeletePondBtn');
+        confirmCheck.checked = false;
+
+        if (summary.remainingFish > 0 || summary.totalHistoryRecords > 0) {
+          const details = [];
+          if (summary.remainingFish > 0) details.push(`ยังมีปลาคงเหลืออยู่ประมาณ <strong>${fmtNum(summary.remainingFish)} ตัว</strong>`);
+          if (summary.cyclesCount > 0) details.push(`รอบการเลี้ยง ${summary.cyclesCount} รอบ`);
+          if (summary.stockingsCount > 0) details.push(`ประวัติปล่อยปลา ${summary.stockingsCount} รายการ`);
+          if (summary.feedingsCount > 0) details.push(`ประวัติให้อาหาร ${summary.feedingsCount} รายการ`);
+          if (summary.harvestsCount > 0) details.push(`ประวัติจับขาย ${summary.harvestsCount} รายการ`);
+          if (summary.mortalitiesCount > 0) details.push(`ประวัติปลาตาย ${summary.mortalitiesCount} รายการ`);
+          if (summary.weighingsCount > 0) details.push(`ประวัติชั่งน้ำหนัก ${summary.weighingsCount} รายการ`);
+          if (summary.expensesCount > 0) details.push(`รายการค่าใช้จ่ายที่เกี่ยวข้อง ${summary.expensesCount} รายการ`);
+
+          warnEl.innerHTML = `
+            <div class="font-heading font-bold text-amber-900">⚠️ คำเตือน: บ่อนี้ยังมีประวัติหรือปลาค้างอยู่</div>
+            <ul class="list-disc pl-4 space-y-0.5">${details.map(d => `<li>${d}</li>`).join('')}</ul>
+            <div class="text-[11px] text-amber-800">หากลบบ่อนี้ ข้อมูลและประวัติที่ผูกกับบ่อจะถูกลบไปด้วยทั้งหมด</div>
+          `;
+          warnEl.classList.remove('hidden');
+          confirmWrap.classList.remove('hidden');
+          confirmBtn.disabled = true;
+        } else {
+          warnEl.innerHTML = '';
+          warnEl.classList.add('hidden');
+          confirmWrap.classList.add('hidden');
+          confirmBtn.disabled = false;
+        }
+
+        openModal('deletePondModal');
+        if (window.lucide) lucide.createIcons();
+      }
+
       // Modals Openers
-      $('openAddPondBtn').addEventListener('click', () => { $('pondForm').reset(); openModal('pondModal'); });
+      $('openAddPondBtn').addEventListener('click', openAddPondModal);
+      if ($('dashAddPondBtn')) $('dashAddPondBtn').addEventListener('click', openAddPondModal);
+      $('pStatus').addEventListener('change', updatePondStatusHint);
+      $('deletePondConfirmCheck').addEventListener('change', () => {
+        $('confirmDeletePondBtn').disabled = !$('deletePondConfirmCheck').checked;
+      });
       $('openMortalityModalBtn').addEventListener('click', () => { $('mortalityForm').reset(); $('mtDate').value = todayISO(); populateActiveCycleSelects(); openModal('mortalityModal'); });
       $('openWeighModalBtn').addEventListener('click', () => { $('weighForm').reset(); $('wgDate').value = todayISO(); $('wgPreviewAvg').textContent = '0 กรัม/ตัว'; populateActiveCycleSelects(); openModal('weighModal'); });
 
-      // Add Pond Form
+      // Add / Edit Pond Form
       $('pondForm').addEventListener('submit', (e) => {
         e.preventDefault();
+        const editId = $('pEditId').value.trim();
         const code = $('pCode').value.trim().toUpperCase();
-        if (db.ponds.some(p => p.code === code)) { showToast('รหัสบ่อนี้มีอยู่แล้ว', 'error'); return; }
-        const pid = 'P' + Date.now();
-        db.ponds.push({ id: pid, code, name: $('pName').value.trim(), sizeSqm: Number($('pSize').value), note: $('pNote').value.trim() });
-        db.cycles.push({ id: 'CY' + Date.now(), pondId: pid, name: 'รอบที่ 1/2569', startDate: todayISO(), endDate: null, status: 'active' });
-        saveState('จัดการบ่อ', `เพิ่มบ่อใหม่ ${code} พร้อมเปิดรอบที่ 1`);
-        closeModal('pondModal');
-        switchView('ponds');
-        showToast(`เพิ่มบ่อ ${code} และเปิดรอบการเลี้ยงแรกเรียบร้อย`, 'success');
+        const name = $('pName').value.trim();
+        const sizeSqm = Number($('pSize').value);
+        const pondType = $('pType').value;
+        const capacity = Math.max(0, Math.round(Number($('pCapacity').value) || 0));
+        const status = $('pStatus').value;
+        const note = $('pNote').value.trim();
+
+        if (!code || !name || !isFinite(sizeSqm) || sizeSqm <= 0) {
+          showToast('กรุณากรอกรหัสบ่อ ชื่อบ่อ และขนาดบ่อให้ถูกต้อง', 'error');
+          return;
+        }
+
+        if (db.ponds.some(p => p.code.toUpperCase() === code && p.id !== editId)) {
+          showToast('รหัสบ่อนี้มีอยู่แล้ว', 'error');
+          return;
+        }
+
+        if (editId) {
+          const pond = db.ponds.find(p => p.id === editId);
+          if (!pond) { showToast('ไม่พบข้อมูลบ่อที่ต้องการแก้ไข', 'error'); return; }
+          const activeCycle = db.cycles.find(c => c.pondId === editId && c.status === 'active');
+
+          pond.code = code;
+          pond.name = name;
+          pond.sizeSqm = sizeSqm;
+          pond.pondType = pondType;
+          pond.capacity = capacity;
+          pond.status = status;
+          pond.note = note;
+
+          if (status === 'กำลังเลี้ยง' && !activeCycle) {
+            const count = db.cycles.filter(c => c.pondId === editId).length + 1;
+            db.cycles.push({ id: 'CY' + Date.now(), pondId: editId, name: `รอบที่ ${count}/2569`, startDate: todayISO(), endDate: null, status: 'active' });
+          } else if (status !== 'กำลังเลี้ยง' && activeCycle) {
+            activeCycle.status = 'closed';
+            activeCycle.endDate = todayISO();
+          }
+
+          saveState('จัดการบ่อ', `แก้ไขข้อมูลบ่อ ${code} (${name}) สถานะ: ${status}`);
+          closeModal('pondModal');
+          refreshAllPondUI();
+          showToast(`อัปเดตข้อมูลบ่อ ${code} เรียบร้อยแล้ว`, 'success');
+        } else {
+          if (!canManagePonds()) {
+            showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่เพิ่มบ่อได้', 'error');
+            return;
+          }
+          const pid = 'P' + Date.now();
+          db.ponds.push({ id: pid, code, name, sizeSqm, pondType, capacity, status, note });
+          if (status === 'กำลังเลี้ยง') {
+            db.cycles.push({ id: 'CY' + Date.now(), pondId: pid, name: 'รอบที่ 1/2569', startDate: todayISO(), endDate: null, status: 'active' });
+          }
+          saveState('จัดการบ่อ', `เพิ่มบ่อใหม่ ${code} (${pondType}) สถานะ: ${status}`);
+          closeModal('pondModal');
+          refreshAllPondUI();
+          showToast(status === 'กำลังเลี้ยง' ? `เพิ่มบ่อ ${code} และเปิดรอบการเลี้ยงแรกเรียบร้อย` : `เพิ่มบ่อ ${code} (${status}) เรียบร้อย`, 'success');
+        }
+      });
+
+      // Confirm Delete Pond
+      $('confirmDeletePondBtn').addEventListener('click', () => {
+        if (!canManagePonds()) {
+          showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่ลบบ่อได้', 'error');
+          return;
+        }
+        const pondId = pendingDeletePondId;
+        const pond = db.ponds.find(p => p.id === pondId);
+        if (!pond) { closeModal('deletePondModal'); return; }
+
+        const cycleIds = new Set(db.cycles.filter(c => c.pondId === pondId).map(c => c.id));
+        db.ponds = db.ponds.filter(p => p.id !== pondId);
+        db.cycles = db.cycles.filter(c => c.pondId !== pondId);
+        db.stockings = db.stockings.filter(s => s.pondId !== pondId && !cycleIds.has(s.cycleId));
+        db.feedings = db.feedings.filter(f => f.pondId !== pondId && !cycleIds.has(f.cycleId));
+        db.harvests = db.harvests.filter(h => h.pondId !== pondId && !cycleIds.has(h.cycleId));
+        db.mortalities = db.mortalities.filter(m => m.pondId !== pondId && !cycleIds.has(m.cycleId));
+        db.weighings = db.weighings.filter(w => w.pondId !== pondId && !cycleIds.has(w.cycleId));
+        db.expenses = db.expenses
+          .filter(e => !(e.scope === 'pond' && (e.pondId === pondId || cycleIds.has(e.cycleId))))
+          .map(e => e.scope === 'shared'
+            ? { ...e, allocations: (e.allocations || []).filter(a => a.pondId !== pondId && !cycleIds.has(a.cycleId)) }
+            : e
+          );
+
+        pendingDeletePondId = null;
+        saveState('จัดการบ่อ', `ลบบ่อ ${pond.code} (${pond.name}) เรียบร้อยแล้ว`);
+        closeModal('deletePondModal');
+        refreshAllPondUI();
+        showToast(`ลบบ่อ ${pond.code} และอัปเดตรายการเรียบร้อยแล้ว`, 'info');
       });
 
       // Mortality Form

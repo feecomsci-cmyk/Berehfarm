@@ -161,7 +161,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     if (isStaff) {
-      document.querySelectorAll('[data-owner-only="true"]').forEach(function(item) {
+      document.querySelectorAll('[data-owner-only="true"], [data-manage-pond="true"], [data-delete-pond]').forEach(function(item) {
         item.classList.add('hidden');
       });
       var ownerHeader = document.getElementById('ownerNavHeader');
