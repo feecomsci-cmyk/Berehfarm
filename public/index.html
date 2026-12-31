@@ -186,7 +186,7 @@
           </button>
           <div class="min-w-0">
             <h1 id="topPageTitle" class="font-heading font-bold text-base sm:text-lg text-farm-dark truncate">แดชบอร์ดภาพรวมฟาร์ม</h1>
-            <p id="topDateText" class="text-[11px] text-slate-500 hidden sm:block"></p>
+            <p id="topDateText" class="text-[11px] text-slate-600 truncate"></p>
           </div>
         </div>
 
@@ -235,37 +235,47 @@
               <div class="space-y-1.5">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-medium">
                   <i data-lucide="sprout" class="w-3.5 h-3.5 text-emerald-300"></i>
-                  <span>ฟาร์มปลาดุกเกษตรรุ่งเรือง • รองรับ PWA & ออฟไลน์</span>
+                  <span>บือเระฟาร์มปลา (Bereh Farm) • พร้อมใช้งานหน้าบ่อ</span>
                 </div>
                 <h2 class="font-heading font-bold text-xl sm:text-2xl">ภาพรวมสถานะฟาร์มแบบเรียลไทม์</h2>
                 <p id="dashHeroSubtitle" class="text-xs sm:text-sm text-emerald-100/90">กำลังโหลดข้อมูลบ่อปลาและรอบการเลี้ยง...</p>
               </div>
               <div class="flex flex-wrap gap-2.5">
-                <button type="button" data-go-view="feeding" class="px-4 py-2.5 rounded-xl bg-white text-farm-dark font-heading font-semibold text-xs sm:text-sm shadow hover:bg-emerald-50 transition-colors inline-flex items-center gap-1.5">
+                <button type="button" data-go-view="feeding" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white text-farm-dark font-heading font-semibold text-xs sm:text-sm shadow hover:bg-emerald-50 transition-colors inline-flex items-center gap-1.5">
                   <i data-lucide="utensils" class="w-4 h-4"></i>
                   <span>บันทึกให้อาหาร</span>
                 </button>
-                <button type="button" data-go-view="harvest" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-heading font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
+                <button type="button" data-go-view="harvest" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-heading font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
                   <i data-lucide="scale" class="w-4 h-4"></i>
                   <span>บันทึกจับขาย</span>
                 </button>
-                <button type="button" data-go-view="pnl" data-owner-only="true" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-heading font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
+                <button type="button" data-go-view="pnl" data-owner-only="true" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-heading font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5">
                   <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
                   <span>รายงานยอดขาย/ต้นทุน</span>
                 </button>
               </div>
             </div>
+            <div id="dashSyncBar" class="relative z-10 mt-4 pt-3.5 border-t border-white/15"></div>
           </div>
 
-          <!-- KPI Grid -->
-          <div id="dashboardKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
+          <!-- Operational Alert Banner -->
+          <div id="dashAlertBanner"></div>
+
+          <!-- Today's Feeding Checklist & Feed Stock Bar -->
+          <div id="dashTodayOps"></div>
+
+          <!-- Scope Filter Bar & KPI Grid -->
+          <div class="space-y-3">
+            <div id="dashScopeBar"></div>
+            <div id="dashboardKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"></div>
+          </div>
 
           <!-- Pond Status Cards -->
           <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">สถานะบ่อปลาที่กำลังเลี้ยง</h3>
-                <p class="text-xs text-slate-500">คำนวณจำนวนปลาคงเหลือ อัตรารอด และน้ำหนักเฉลี่ยอัตโนมัติ</p>
+                <p class="text-xs text-slate-600">คำนวณจำนวนปลาคงเหลือ อัตรารอด และน้ำหนักเฉลี่ยอัตโนมัติ</p>
               </div>
               <div class="flex items-center gap-2">
                 <button id="dashAddPondBtn" type="button" data-manage-pond="true" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-white btn-farm inline-flex items-center gap-1">
@@ -277,13 +287,16 @@
             <div id="dashboardPondCards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
           </div>
 
-          <!-- Charts Grid -->
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Owner Harvest Timing & Target Price Simulator -->
+          <div id="dashHarvestSimCard" data-owner-only="true"></div>
+
+          <!-- Financial Charts Grid (Owner/Manager Only) -->
+          <div id="dashFinanceChartsWrap" data-owner-only="true" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
                   <h3 class="font-heading font-bold text-base text-farm-dark">เปรียบเทียบต้นทุน รายได้ และกำไรรายบ่อ</h3>
-                  <p class="text-xs text-slate-500">รวมต้นทุนเฉพาะบ่อและค่าใช้จ่ายส่วนกลางที่จัดสรรแล้ว</p>
+                  <p class="text-xs text-slate-600">รวมต้นทุนเฉพาะบ่อและค่าใช้จ่ายส่วนกลางที่จัดสรรแล้ว</p>
                 </div>
               </div>
               <div class="relative h-72">
@@ -293,10 +306,11 @@
 
             <div class="bg-white rounded-2xl p-5 shadow-card border border-emerald-900/5">
               <h3 class="font-heading font-bold text-base text-farm-dark">โครงสร้างต้นทุนรวมทั้งฟาร์ม</h3>
-              <p class="text-xs text-slate-500 mb-4">แยกตามหมวดค่าใช้จ่ายจริงไม่นับซ้ำ</p>
-              <div class="relative h-64">
+              <p class="text-xs text-slate-600 mb-4">แยกตามหมวดค่าใช้จ่ายจริงไม่นับซ้ำ</p>
+              <div class="relative h-56">
                 <canvas id="dashCostPieChart"></canvas>
               </div>
+              <div id="dashCostPieLegend" class="mt-3 space-y-1.5 text-xs"></div>
             </div>
           </div>
 
@@ -305,12 +319,16 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">กราฟการเจริญเติบโตของปลาดุก (กรัม/ตัว)</h3>
-                <p class="text-xs text-slate-500">ติดตามน้ำหนักเฉลี่ยจากการสุ่มชั่งทุก 7 วัน เพื่อประมาณช่วงจับขาย</p>
+                <p class="text-xs text-slate-600">ติดตามน้ำหนักเฉลี่ยจากการสุ่มชั่งทุก 7 วัน เพื่อประมาณช่วงจับขาย</p>
               </div>
               <select id="dashGrowthPondSelect" class="px-3 py-2 rounded-xl text-xs font-heading font-semibold bg-farm-bg border border-emerald-900/15 text-farm-dark focus:outline-none"></select>
             </div>
             <div class="relative h-64">
               <canvas id="dashGrowthChart"></canvas>
+              <div id="dashGrowthEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-slate-50/90 rounded-xl">
+                <p class="text-sm font-heading font-semibold text-slate-600">ยังไม่มีข้อมูลสุ่มชั่งน้ำหนักในรอบนี้</p>
+                <p class="text-xs text-slate-500 mt-1">บันทึกผลสุ่มชั่งน้ำหนักเพื่อแสดงแนวโน้มการเติบโตเทียบเป้า 300 กรัม/ตัว</p>
+              </div>
             </div>
           </div>
         </section>
@@ -1193,10 +1211,26 @@
   <!-- Toast Container -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
+  <script src="/js/farm-intelligence.js"></script>
+  <script src="/js/dashboard-ui.js"></script>
   <script>
     (() => {
       const STORAGE_KEY = 'catfish_farm_pro_v1';
-      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const todayISO = () => {
+        try {
+          if (window.BerehIntel && typeof window.BerehIntel.todayBangkokISO === 'function') {
+            return window.BerehIntel.todayBangkokISO();
+          }
+          return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Bangkok',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+          }).format(new Date());
+        } catch (e) {
+          return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+        }
+      };
       const $ = (id) => document.getElementById(id);
       const fmtTHB = (n) => '฿' + Math.round(Number(n || 0)).toLocaleString('th-TH');
       const fmtNum = (n, dec = 0) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -1255,6 +1289,8 @@
           { id: 'HV1', pondId: 'P1', cycleId: 'CY1', date: '2026-12-20', qty: 3200, totalWeightKg: 980, pricePerKg: 52, totalRevenue: 50960, buyer: 'เจ๊แดง ตลาดไท', recordedBy: 'คุณสมชาย ใจดี' },
           { id: 'HV2', pondId: 'P3', cycleId: 'CY3', date: '2026-09-18', qty: 4700, totalWeightKg: 1380, pricePerKg: 50, totalRevenue: 69000, buyer: 'แพปลาสมุทรสาคร', recordedBy: 'คุณสมชาย ใจดี' }
         ],
+        waterLogs: [],
+        feedInventory: { initialized: false, regularKg: 0, fishHeadKg: 0, bagSizeKg: 20, lowAlertDays: 7, updatedAt: null, logs: [] },
         notifications: [
           { id: 'N1', label: 'แจ้งเตือนให้อาหารเช้า', time: '07:00', enabled: true },
           { id: 'N2', label: 'แจ้งเตือนให้อาหารกลางวัน', time: '12:00', enabled: true },
@@ -1271,12 +1307,35 @@
         ]
       };
 
+      const defaultFeedInventory = () => ({ initialized: false, regularKg: 0, fishHeadKg: 0, bagSizeKg: 20, lowAlertDays: 7, updatedAt: null, logs: [] });
+
+      function normalizeDb(data) {
+        const d = (data && typeof data === 'object') ? data : JSON.parse(JSON.stringify(defaultData));
+        if (!Array.isArray(d.waterLogs)) d.waterLogs = [];
+        const baseInv = defaultFeedInventory();
+        const inv = (d.feedInventory && typeof d.feedInventory === 'object') ? d.feedInventory : {};
+        d.feedInventory = {
+          ...baseInv,
+          ...inv,
+          initialized: Boolean(inv.initialized),
+          regularKg: Math.max(0, Number(inv.regularKg) || 0),
+          fishHeadKg: Math.max(0, Number(inv.fishHeadKg) || 0),
+          bagSizeKg: Math.max(1, Number(inv.bagSizeKg) || 20),
+          lowAlertDays: Math.max(1, Number(inv.lowAlertDays) || 7),
+          updatedAt: inv.updatedAt || null,
+          logs: Array.isArray(inv.logs) ? inv.logs : []
+        };
+        if (!Array.isArray(d.pendingSyncQueue)) d.pendingSyncQueue = [];
+        if (!Array.isArray(d.auditLogs)) d.auditLogs = [];
+        return d;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) return JSON.parse(raw);
+          if (raw) return normalizeDb(JSON.parse(raw));
         } catch (e) {}
-        return JSON.parse(JSON.stringify(defaultData));
+        return normalizeDb(JSON.parse(JSON.stringify(defaultData)));
       }
 
       let db = loadState();
@@ -1418,7 +1477,7 @@
         const deadFish = mtList.reduce((s, x) => s + Number(x.qty), 0);
         const harvestedFish = hvList.reduce((s, x) => s + Number(x.qty), 0);
         const remainingFish = Math.max(0, initialFish - deadFish - harvestedFish);
-        const survivalRate = initialFish > 0 ? ((initialFish - deadFish) / initialFish) * 100 : 100;
+        const survivalRate = initialFish > 0 ? Math.max(0, Math.min(100, ((initialFish - deadFish) / initialFish) * 100)) : null;
 
         const latestWeigh = wgList.length ? wgList[wgList.length - 1] : null;
         const avgWeightG = latestWeigh ? Number(latestWeigh.avgWeightG) : 0;
@@ -1461,7 +1520,7 @@
         const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-farm-aqua' : 'bg-farm-dark';
         const el = document.createElement('div');
         el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl text-white text-xs sm:text-sm font-medium shadow-lg view-enter ${bg}`;
-        el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+        el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHTML(msg)}</span>`;
         $('toastContainer').appendChild(el);
         if (window.lucide) lucide.createIcons({ nodes: [el] });
         setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3000);
@@ -1501,16 +1560,24 @@
 
       function refreshAllPondUI() {
         populateActiveCycleSelects();
-        renderDashboard();
-        renderPondsView();
-        renderStockingView();
-        renderFeedingView();
-        renderHarvestView();
-        if (typeof renderFarmingSummaryView === 'function') renderFarmingSummaryView();
-        if ($('expScope')) renderAllocationInputs();
-        renderExpensesView();
-        renderPnlView();
-        if (window.lucide) lucide.createIcons();
+        if (currentView === 'dashboard') renderDashboard();
+        else if (currentView === 'ponds') renderPondsView();
+        else if (currentView === 'stocking') renderStockingView();
+        else if (currentView === 'feeding') renderFeedingView();
+        else if (currentView === 'expenses') {
+          if ($('expScope')) renderAllocationInputs();
+          renderExpensesView();
+        }
+        else if (currentView === 'harvest') renderHarvestView();
+        else if (currentView === 'farming-summary' && typeof renderFarmingSummaryView === 'function') renderFarmingSummaryView();
+        else if (currentView === 'pnl') renderPnlView();
+        else if (currentView === 'system') renderSystemView();
+
+        const activeSection = $('view-' + currentView);
+        if (window.lucide) {
+          if (activeSection) lucide.createIcons({ nodes: [activeSection] });
+          else lucide.createIcons();
+        }
       }
 
       // ==================== ROLE & NETWORK UI ====================
@@ -1605,6 +1672,10 @@
 
       // ==================== RENDER DASHBOARD ====================
       function renderDashboard() {
+        if (window.BerehDashboard && typeof window.BerehDashboard.render === 'function') {
+          window.BerehDashboard.render(window.berehApp);
+          return;
+        }
         const activeCycles = db.cycles.filter(c => c.status === 'active');
         const allMetrics = db.cycles.map(c => getCycleMetrics(c.id));
         const activeMetrics = activeCycles.map(c => getCycleMetrics(c.id));
@@ -1651,6 +1722,7 @@
           const pType = inferPondType(m.pond);
           const capText = Number(m.pond.capacity) > 0 ? `ความจุ ${fmtNum(m.pond.capacity)} ตัว` : '';
           const age = getCycleAgeInfo(m.cycle);
+          const survivalText = m.survivalRate == null ? 'รอปล่อยปลา' : `${m.survivalRate.toFixed(1)}%`;
           return `
           <div class="p-4 rounded-2xl bg-farm-bg border border-emerald-900/10 space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -1683,7 +1755,7 @@
               </div>
               <div class="bg-white rounded-xl p-2">
                 <div class="text-[10px] text-slate-400">อัตรารอด</div>
-                <div class="font-heading font-bold text-xs text-emerald-600">${m.survivalRate.toFixed(1)}%</div>
+                <div class="font-heading font-bold text-xs text-emerald-600">${survivalText}</div>
               </div>
               <div class="bg-white rounded-xl p-2">
                 <div class="text-[10px] text-slate-400">เฉลี่ย/ตัว</div>
@@ -1695,8 +1767,8 @@
               ${isOwner ? `<span>ทุนสะสม: <strong class="text-farm-dark">${fmtTHB(m.totalCost)}</strong></span>` : ''}
             </div>
             <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-emerald-900/10">
-              <button type="button" data-edit-pond="${escapeHTML(m.pond.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>
-              ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(m.pond.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
+              ${allowManage ? `<button type="button" data-edit-pond="${escapeHTML(m.pond.id)}" data-manage-pond="true" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>` : ''}
+              ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(m.pond.id)}" data-manage-pond="true" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
             </div>
           </div>
           `;
@@ -1851,7 +1923,7 @@
                   </div>
                   <div class="p-2.5 rounded-xl bg-farm-bg">
                     <div class="text-[10px] text-slate-500">อัตรารอด</div>
-                    <div class="font-heading font-bold text-sm text-emerald-600">${m.survivalRate.toFixed(1)}%</div>
+                    <div class="font-heading font-bold text-sm text-emerald-600">${m.survivalRate == null ? 'รอปล่อยปลา' : m.survivalRate.toFixed(1) + '%'}</div>
                   </div>
                   <div class="p-2.5 rounded-xl bg-farm-bg">
                     <div class="text-[10px] text-slate-500">น้ำหนักเฉลี่ย</div>
@@ -1871,8 +1943,8 @@
                 ` : ''}
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
                   <div class="flex flex-wrap gap-1.5">
-                    <button type="button" data-edit-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>
-                    ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
+                    ${allowManage ? `<button type="button" data-edit-pond="${escapeHTML(pond.id)}" data-manage-pond="true" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>` : ''}
+                    ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(pond.id)}" data-manage-pond="true" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
                   </div>
                   ${allowManage ? `<button type="button" data-close-cycle="${escapeHTML(active.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors">ปิดรอบการเลี้ยงนี้</button>` : ''}
                 </div>
@@ -1882,8 +1954,8 @@
                   ${allowManage ? `<button type="button" data-new-cycle="${escapeHTML(pond.id)}" class="px-4 py-1.5 rounded-xl text-xs font-heading font-semibold text-white btn-farm">+ เปิดรอบการเลี้ยงใหม่</button>` : ''}
                 </div>
                 <div class="flex flex-wrap items-center justify-start gap-1.5 pt-2 border-t border-slate-100">
-                  <button type="button" data-edit-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>
-                  ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(pond.id)}" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
+                  ${allowManage ? `<button type="button" data-edit-pond="${escapeHTML(pond.id)}" data-manage-pond="true" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition-colors">✏️ แก้ไขบ่อ</button>` : ''}
+                  ${allowManage ? `<button type="button" data-delete-pond="${escapeHTML(pond.id)}" data-manage-pond="true" class="px-3 py-1.5 rounded-xl text-xs font-heading font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors">🗑️ ลบบ่อ</button>` : ''}
                 </div>
               `}
             </div>
@@ -1892,21 +1964,21 @@
 
         $('weighingHistoryBody').innerHTML = [...db.weighings].reverse().map(w => `
           <tr>
-            <td class="py-2 pr-2 text-slate-500">${w.date}</td>
-            <td class="py-2 px-2 font-medium">${getCycleLabel(w.cycleId)}</td>
-            <td class="py-2 px-2 text-right">${w.sampleQty}</td>
+            <td class="py-2 pr-2 text-slate-500">${escapeHTML(w.date)}</td>
+            <td class="py-2 px-2 font-medium">${escapeHTML(getCycleLabel(w.cycleId))}</td>
+            <td class="py-2 px-2 text-right">${fmtNum(w.sampleQty)}</td>
             <td class="py-2 px-2 text-right">${fmtNum(w.totalWeightKg, 2)}</td>
-            <td class="py-2 pl-2 text-right font-heading font-bold text-farm-aqua">${w.avgWeightG} ก.</td>
+            <td class="py-2 pl-2 text-right font-heading font-bold text-farm-aqua">${fmtNum(w.avgWeightG)} ก.</td>
           </tr>
         `).join('');
 
         $('mortalityHistoryBody').innerHTML = [...db.mortalities].reverse().map(m => `
           <tr>
-            <td class="py-2 pr-2 text-slate-500">${m.date}</td>
-            <td class="py-2 px-2 font-medium">${getCycleLabel(m.cycleId)}</td>
+            <td class="py-2 pr-2 text-slate-500">${escapeHTML(m.date)}</td>
+            <td class="py-2 px-2 font-medium">${escapeHTML(getCycleLabel(m.cycleId))}</td>
             <td class="py-2 px-2 text-right font-heading font-bold text-rose-600">-${fmtNum(m.qty)}</td>
-            <td class="py-2 px-2 text-slate-500">${m.note || '-'}</td>
-            <td class="py-2 pl-2 text-right text-slate-500">${m.recordedBy}</td>
+            <td class="py-2 px-2 text-slate-500">${escapeHTML(m.note || '-')}</td>
+            <td class="py-2 pl-2 text-right text-slate-500">${escapeHTML(m.recordedBy)}</td>
           </tr>
         `).join('');
       }
@@ -1917,10 +1989,10 @@
         const list = [...db.stockings].reverse().filter(s => pf === 'all' || s.pondId === pf);
         $('stockingTableBody').innerHTML = list.map(s => `
           <tr>
-            <td class="py-2.5 pr-2 text-slate-500">${s.date}</td>
-            <td class="py-2.5 px-2 font-medium">${getCycleLabel(s.cycleId)}</td>
-            <td class="py-2.5 px-2">${s.breedSize}</td>
-            <td class="py-2.5 px-2 text-slate-500">${s.supplier}</td>
+            <td class="py-2.5 pr-2 text-slate-500">${escapeHTML(s.date)}</td>
+            <td class="py-2.5 px-2 font-medium">${escapeHTML(getCycleLabel(s.cycleId))}</td>
+            <td class="py-2.5 px-2">${escapeHTML(s.breedSize)}</td>
+            <td class="py-2.5 px-2 text-slate-500">${escapeHTML(s.supplier)}</td>
             <td class="py-2.5 px-2 text-right font-heading font-semibold">${fmtNum(s.qty)}</td>
             <td class="py-2.5 px-2 text-right">${fmtNum(s.unitPrice, 2)}</td>
             <td class="py-2.5 pl-2 text-right font-heading font-bold text-farm-dark">${fmtTHB(s.totalCost)}</td>
@@ -1955,16 +2027,16 @@
 
         $('feedingTableBody').innerHTML = list.map(f => `
           <tr>
-            <td class="py-2.5 pr-2 text-slate-500">${f.date}</td>
-            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-farm-tint text-farm-dark">${f.period}</span></td>
-            <td class="py-2.5 px-2 font-medium">${getCycleLabel(f.cycleId)}</td>
+            <td class="py-2.5 pr-2 text-slate-500">${escapeHTML(f.date)}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-farm-tint text-farm-dark">${escapeHTML(f.period)}</span></td>
+            <td class="py-2.5 px-2 font-medium">${escapeHTML(getCycleLabel(f.cycleId))}</td>
             <td class="py-2.5 px-2">
-              <div class="font-medium">${f.feedCategory}</div>
-              <div class="text-[11px] text-slate-400">${f.feedType}</div>
+              <div class="font-medium">${escapeHTML(f.feedCategory)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHTML(f.feedType)}</div>
             </td>
             <td class="py-2.5 px-2 text-right font-heading font-semibold">${fmtNum(f.qtyKg, 1)}</td>
             <td class="py-2.5 px-2 text-right font-heading font-bold text-farm-dark">${fmtTHB(f.totalCost)}</td>
-            <td class="py-2.5 pl-2 text-right text-slate-500">${f.recordedBy}</td>
+            <td class="py-2.5 pl-2 text-right text-slate-500">${escapeHTML(f.recordedBy)}</td>
           </tr>
         `).join('') || '<tr><td colspan="7" class="py-8 text-center text-slate-400">ไม่พบประวัติการให้อาหาร</td></tr>';
       }
@@ -2074,19 +2146,19 @@
 
         $('expensesTableBody').innerHTML = [...db.expenses].reverse().map(e => `
           <tr>
-            <td class="py-2.5 pr-2 text-slate-500">${e.date}</td>
+            <td class="py-2.5 pr-2 text-slate-500">${escapeHTML(e.date)}</td>
             <td class="py-2.5 px-2">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${e.scope === 'shared' ? 'bg-cyan-100 text-cyan-800' : 'bg-emerald-100 text-emerald-800'}">
                 ${e.scope === 'shared' ? 'ส่วนกลาง' : 'เฉพาะบ่อ'}
               </span>
             </td>
             <td class="py-2.5 px-2">
-              <div class="font-semibold">${e.category}</div>
-              <div class="text-[11px] text-slate-400">${e.note || '-'}</div>
+              <div class="font-semibold">${escapeHTML(e.category)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHTML(e.note || '-')}</div>
             </td>
             <td class="py-2.5 px-2 text-right font-heading font-bold">${fmtTHB(e.amount)}</td>
             <td class="py-2.5 pl-2 text-[11px]">
-              ${(e.allocations || []).map(a => `<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded-md bg-farm-bg text-farm-dark">${getCycleLabel(a.cycleId)}: <strong>${fmtTHB(a.amount)}</strong></span>`).join('')}
+              ${(e.allocations || []).map(a => `<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded-md bg-farm-bg text-farm-dark">${escapeHTML(getCycleLabel(a.cycleId))}: <strong>${fmtTHB(a.amount)}</strong></span>`).join('')}
             </td>
           </tr>
         `).join('');
@@ -2096,9 +2168,9 @@
       function renderHarvestView() {
         $('harvestTableBody').innerHTML = [...db.harvests].reverse().map(h => `
           <tr>
-            <td class="py-2.5 pr-2 text-slate-500">${h.date}</td>
-            <td class="py-2.5 px-2 font-medium">${getCycleLabel(h.cycleId)}</td>
-            <td class="py-2.5 px-2">${h.buyer}</td>
+            <td class="py-2.5 pr-2 text-slate-500">${escapeHTML(h.date)}</td>
+            <td class="py-2.5 px-2 font-medium">${escapeHTML(getCycleLabel(h.cycleId))}</td>
+            <td class="py-2.5 px-2">${escapeHTML(h.buyer)}</td>
             <td class="py-2.5 px-2 text-right">${fmtNum(h.qty)}</td>
             <td class="py-2.5 px-2 text-right font-heading font-semibold">${fmtNum(h.totalWeightKg, 1)}</td>
             <td class="py-2.5 px-2 text-right">${fmtNum(h.pricePerKg, 1)}</td>
@@ -2378,7 +2450,7 @@
           rows.forEach(r => {
             lines.push(
               `• ${r.pond.code} (${r.cycle.name}) — อายุ ${r.ageInfo.monthsDecimal} เดือน (${r.ageInfo.monthsText} / เป้า 4 เดือน • ${r.ageInfo.progressPct}%) [${r.stage.label}]`,
-              `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | ประเมินในบ่อ ${fmtNum(r.estBiomassKg, 1)} กก. | จับขายรวม ${fmtNum(r.totalHarvestWeightKg, 1)} กก.`,
+              `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate == null ? 'รอปล่อยปลา' : r.survivalRate.toFixed(1) + '%'} | ประเมินในบ่อ ${fmtNum(r.estBiomassKg, 1)} กก. | จับขายรวม ${fmtNum(r.totalHarvestWeightKg, 1)} กก.`,
               `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
             );
             if (showFinance) {
@@ -2423,7 +2495,7 @@
             r.deadFish,
             r.harvestedFish,
             r.remainingFish,
-            Number(r.survivalRate.toFixed(2)),
+            r.survivalRate != null ? Number(r.survivalRate.toFixed(2)) : '',
             r.avgWeightG,
             Number(r.estBiomassKg.toFixed(2)),
             Number(r.regularFeedKg.toFixed(2)),
@@ -2747,7 +2819,7 @@
             </td>
             <td class="py-3 px-2 text-right">${fmtNum(r.initialFish)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold text-farm-aqua">${fmtNum(r.remainingFish)}</td>
-            <td class="py-3 px-2 text-right text-emerald-700 font-semibold">${r.survivalRate.toFixed(1)}%</td>
+            <td class="py-3 px-2 text-right text-emerald-700 font-semibold">${r.survivalRate == null ? 'รอปล่อยปลา' : r.survivalRate.toFixed(1) + '%'}</td>
             <td class="py-3 px-2 text-right">${fmtNum(r.regularFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right">${fmtNum(r.fishHeadFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold">${fmtNum(r.totalFeedKg, 1)}</td>
@@ -2810,11 +2882,7 @@
       const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
       function exportDateStamp() {
-        try {
-          return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-        } catch (e) {
-          return todayISO();
-        }
+        return todayISO();
       }
 
       function formatThaiMonth(ym) {
@@ -3335,11 +3403,11 @@
 
         $('auditLogBody').innerHTML = db.auditLogs.slice(0, 20).map(l => `
           <tr>
-            <td class="py-2.5 pr-2 text-slate-500 whitespace-nowrap">${l.time}</td>
-            <td class="py-2.5 px-2 font-medium">${l.user}</td>
-            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.role === 'Owner' ? 'bg-farm-dark text-white' : 'bg-farm-aqua text-white'}">${l.role}</span></td>
-            <td class="py-2.5 px-2 font-medium text-farm-dark">${l.module}</td>
-            <td class="py-2.5 pl-2 text-slate-600">${l.detail}</td>
+            <td class="py-2.5 pr-2 text-slate-500 whitespace-nowrap">${escapeHTML(l.time)}</td>
+            <td class="py-2.5 px-2 font-medium">${escapeHTML(l.user)}</td>
+            <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.role === 'Owner' ? 'bg-farm-dark text-white' : 'bg-farm-aqua text-white'}">${escapeHTML(l.role)}</span></td>
+            <td class="py-2.5 px-2 font-medium text-farm-dark">${escapeHTML(l.module)}</td>
+            <td class="py-2.5 pl-2 text-slate-600">${escapeHTML(l.detail)}</td>
           </tr>
         `).join('');
         updateNetworkUI();
@@ -3478,7 +3546,13 @@
       });
 
       // Dashboard Growth Pond Change
-      $('dashGrowthPondSelect').addEventListener('change', () => renderDashboardCharts(db.cycles.map(c => getCycleMetrics(c.id))));
+      $('dashGrowthPondSelect').addEventListener('change', () => {
+        if (window.BerehDashboard && typeof window.BerehDashboard.onGrowthPondChange === 'function') {
+          window.BerehDashboard.onGrowthPondChange(window.berehApp);
+        } else {
+          renderDashboardCharts(db.cycles.map(c => getCycleMetrics(c.id)));
+        }
+      });
 
       // Pond Management Modals (Add / Edit / Delete)
       let pendingDeletePondId = null;
@@ -3523,6 +3597,10 @@
       }
 
       function openEditPondModal(pondId) {
+        if (!canManagePonds()) {
+          showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่แก้ไขบ่อได้', 'error');
+          return;
+        }
         const pond = db.ponds.find(p => p.id === pondId);
         if (!pond) return;
         $('pondForm').reset();
@@ -3627,6 +3705,10 @@
         }
 
         if (editId) {
+          if (!canManagePonds()) {
+            showToast('เฉพาะเจ้าของฟาร์มหรือผู้จัดการเท่านั้นที่แก้ไขบ่อได้', 'error');
+            return;
+          }
           const pond = db.ponds.find(p => p.id === editId);
           if (!pond) { showToast('ไม่พบข้อมูลบ่อที่ต้องการแก้ไข', 'error'); return; }
           const activeCycle = db.cycles.find(c => c.pondId === editId && c.status === 'active');
@@ -3710,7 +3792,7 @@
         db.mortalities.push({ id: 'MT' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('mtDate').value, qty, note: $('mtNote').value.trim(), recordedBy: db.currentUser.name });
         saveState('ปลาตาย', `บันทึกปลาตาย ${getCycleLabel(cid)} จำนวน ${qty} ตัว`);
         closeModal('mortalityModal');
-        renderPondsView();
+        refreshAllPondUI();
         showToast(`บันทึกปลาตาย ${qty} ตัว และหักยอดคงเหลืออัตโนมัติแล้ว`, 'success');
       });
 
@@ -3733,7 +3815,7 @@
         db.weighings.push({ id: 'WG' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('wgDate').value, sampleQty, totalWeightKg, avgWeightG, recordedBy: db.currentUser.name });
         saveState('ชั่งน้ำหนัก', `ชั่งน้ำหนัก ${getCycleLabel(cid)} เฉลี่ย ${avgWeightG} กรัม/ตัว`);
         closeModal('weighModal');
-        renderPondsView();
+        refreshAllPondUI();
         showToast(`บันทึกน้ำหนักเฉลี่ย ${avgWeightG} กรัม/ตัว เรียบร้อยแล้ว`, 'success');
       });
 
@@ -3782,11 +3864,20 @@
         const pricePerKg = Number($('fdPrice').value);
         const totalCost = Math.round(qtyKg * pricePerKg);
         const period = $('fdPeriod').value;
+        const feedCategory = $('fdCategory').value;
         db.feedings.push({
           id: 'FD' + Date.now(), pondId: cy.pondId, cycleId: cid, date: $('fdDate').value,
-          period, feedCategory: $('fdCategory').value, feedType: $('fdType').value.trim(),
+          period, feedCategory, feedType: $('fdType').value.trim(),
           qtyKg, pricePerKg, totalCost, recordedBy: db.currentUser.name
         });
+        if (db.feedInventory && db.feedInventory.initialized) {
+          if (feedCategory === 'อาหารทั่วไป') {
+            db.feedInventory.regularKg = Math.max(0, Math.round(((Number(db.feedInventory.regularKg) || 0) - qtyKg) * 100) / 100);
+          } else if (feedCategory === 'อาหารหัวปลา') {
+            db.feedInventory.fishHeadKg = Math.max(0, Math.round(((Number(db.feedInventory.fishHeadKg) || 0) - qtyKg) * 100) / 100);
+          }
+          db.feedInventory.updatedAt = new Date().toISOString();
+        }
         saveState('ให้อาหาร', `ให้อาหารมื้อ${period} ${getCycleLabel(cid)} ${qtyKg} กก. (${fmtTHB(totalCost)})`);
         $('feedingForm').reset();
         $('fdDate').value = todayISO();
@@ -3993,7 +4084,7 @@
           try {
             const parsed = JSON.parse(reader.result);
             if (!parsed.ponds || !parsed.cycles) throw new Error('Invalid format');
-            db = parsed;
+            db = normalizeDb(parsed);
             saveState('ระบบ', 'กู้คืนข้อมูลจากไฟล์สำรอง JSON');
             applyRolePermissions();
             switchView('dashboard');
@@ -4155,6 +4246,61 @@
           setSwStatus('ไม่รองรับในเบราว์เซอร์นี้', 'text-slate-400');
         }
       }
+
+      window.berehApp = {
+        getDb: () => db,
+        saveAndRefresh: (mod, det) => { saveState(mod, det); refreshAllPondUI(); },
+        reloadFromStorage: () => { db = loadState(); applyRolePermissions(); refreshAllPondUI(); },
+        canViewFinance,
+        canManagePonds,
+        getEffectiveRole,
+        escapeHTML,
+        fmtTHB,
+        fmtNum,
+        todayISO,
+        switchView,
+        drillDownPond: (view, pondId) => {
+          switchView(view);
+          const map = { stocking: 'stFilterPond', feeding: 'fdFilterPond', 'farming-summary': 'fsPondFilter', pnl: 'pnlPondFilter' };
+          const sel = $(map[view]);
+          if (sel && pondId) {
+            sel.value = pondId;
+            sel.dispatchEvent(new Event('change'));
+          }
+        },
+        openQuickAction: (action, cycleId) => {
+          populateActiveCycleSelects();
+          if (action === 'mortality') {
+            $('mortalityForm').reset();
+            $('mtDate').value = todayISO();
+            if (cycleId && $('mtCycle')) $('mtCycle').value = cycleId;
+            openModal('mortalityModal');
+          } else if (action === 'weigh') {
+            $('weighForm').reset();
+            $('wgDate').value = todayISO();
+            $('wgPreviewAvg').textContent = '0 กรัม/ตัว';
+            if (cycleId && $('wgCycle')) $('wgCycle').value = cycleId;
+            openModal('weighModal');
+          } else if (action === 'feeding') {
+            switchView('feeding');
+            if (cycleId && $('fdCycle')) $('fdCycle').value = cycleId;
+          } else if (action === 'harvest') {
+            switchView('harvest');
+            if (cycleId && $('hvCycle')) $('hvCycle').value = cycleId;
+          } else if (action === 'stocking') {
+            switchView('stocking');
+            if (cycleId && $('stCycle')) $('stCycle').value = cycleId;
+          }
+        },
+        copyLineSummary: () => $('fsCopyLineBtn') && $('fsCopyLineBtn').click(),
+        showToast,
+        getSyncUIState: () => ({
+          online: isRealOnline(),
+          pending: hasCloudPendingSync(),
+          queueCount: db.pendingSyncQueue.length,
+          lastSyncText: db.lastSyncTime
+        })
+      };
 
       // ==================== INIT ====================
       function init() {

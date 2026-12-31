@@ -1,9 +1,11 @@
-const CACHE_NAME = 'berehfarm-v4';
+const CACHE_NAME = 'berehfarm-v5';
 
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/beroh-addon.js',
+  '/js/farm-intelligence.js',
+  '/js/dashboard-ui.js',
   '/manifest.json',
   '/icon.svg',
   '/icon-180.png',
