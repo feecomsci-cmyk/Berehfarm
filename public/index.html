@@ -1402,7 +1402,7 @@
         const cy = db.cycles.find(c => c.id === cycleId);
         if (!cy) return '-';
         const p = getPond(cy.pondId);
-        return `${p.code} (${cy.name})`;
+        return `${p.code} - ${p.name} (${cy.name})`;
       }
 
       function getCycleMetrics(cycleId) {
@@ -1716,7 +1716,7 @@
           charts.costRev = new Chart(c1.getContext('2d'), {
             type: 'bar',
             data: {
-              labels: allMetrics.map(m => `${m.pond.code} (${m.cycle.name})`),
+              labels: allMetrics.map(m => `${m.pond.code} - ${m.pond.name} (${m.cycle.name})`),
               datasets: [
                 { label: 'ต้นทุนรวม (บาท)', data: allMetrics.map(m => Math.round(m.totalCost)), backgroundColor: '#174D3B', borderRadius: 6 },
                 { label: 'รายได้ขายปลา (บาท)', data: allMetrics.map(m => Math.round(m.totalRevenue)), backgroundColor: '#168AAD', borderRadius: 6 },
@@ -2247,7 +2247,7 @@
           events.push({
             id: s.id, date: s.date || '', type: 'stock', label: 'ปล่อยปลา',
             badgeCls: 'bg-sky-100 text-sky-800', icon: '💧',
-            pondCode: p.code, cycleName: cy.name,
+            pondCode: p.code, pondName: p.name, cycleName: cy.name,
             detail: `ปล่อยลูกปลา ${s.breedSize || ''} จำนวน ${fmtNum(s.qty)} ตัว`.replace(/\s+/g, ' ').trim(),
             recordedBy: s.recordedBy || '-'
           });
@@ -2260,7 +2260,7 @@
           events.push({
             id: w.id, date: w.date || '', type: 'weigh', label: 'สุ่มชั่งน้ำหนัก',
             badgeCls: 'bg-emerald-100 text-emerald-800', icon: '📏',
-            pondCode: p.code, cycleName: cy.name,
+            pondCode: p.code, pondName: p.name, cycleName: cy.name,
             detail: `สุ่ม ${fmtNum(w.sampleQty)} ตัว น้ำหนักรวม ${fmtNum(w.totalWeightKg, 2)} กก. (เฉลี่ย ${fmtNum(w.avgWeightG)} กรัม/ตัว)`,
             recordedBy: w.recordedBy || '-'
           });
@@ -2273,7 +2273,7 @@
           events.push({
             id: mt.id, date: mt.date || '', type: 'mortality', label: 'ปลาตาย',
             badgeCls: 'bg-rose-100 text-rose-800', icon: '⚠️',
-            pondCode: p.code, cycleName: cy.name,
+            pondCode: p.code, pondName: p.name, cycleName: cy.name,
             detail: `ปลาตาย ${fmtNum(mt.qty)} ตัว${mt.note ? ' • ' + mt.note : ''}`,
             recordedBy: mt.recordedBy || '-'
           });
@@ -2286,7 +2286,7 @@
           events.push({
             id: hv.id, date: hv.date || '', type: 'harvest', label: 'จับปลา',
             badgeCls: 'bg-amber-100 text-amber-800', icon: '🐟',
-            pondCode: p.code, cycleName: cy.name,
+            pondCode: p.code, pondName: p.name, cycleName: cy.name,
             detail: `จับปลา ${fmtNum(hv.qty)} ตัว น้ำหนักรวม ${fmtNum(hv.totalWeightKg, 1)} กก.${hv.buyer ? ' (ปลายทาง: ' + hv.buyer + ')' : ''}`,
             recordedBy: hv.recordedBy || '-'
           });
@@ -2377,7 +2377,7 @@
         } else {
           rows.forEach(r => {
             lines.push(
-              `• ${r.pond.code} (${r.cycle.name}) — อายุ ${r.ageInfo.monthsDecimal} เดือน (${r.ageInfo.monthsText} / เป้า 4 เดือน • ${r.ageInfo.progressPct}%) [${r.stage.label}]`,
+              `• ${r.pond.code} - ${r.pond.name} (${r.cycle.name}) — อายุ ${r.ageInfo.monthsDecimal} เดือน (${r.ageInfo.monthsText} / เป้า 4 เดือน • ${r.ageInfo.progressPct}%) [${r.stage.label}]`,
               `  คงเหลือ ${fmtNum(r.remainingFish)} ตัว | รอด ${r.survivalRate.toFixed(1)}% | ประเมินในบ่อ ${fmtNum(r.estBiomassKg, 1)} กก. | จับขายรวม ${fmtNum(r.totalHarvestWeightKg, 1)} กก.`,
               `  อาหารรวม ${fmtNum(r.totalFeedKg, 1)} กก. | FCR ${r.fcr != null ? r.fcr.toFixed(2) : '-'} | แนะนำ ${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก./วัน' : '-'}`
             );
@@ -2795,7 +2795,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-semibold ${ev.badgeCls}">${ev.label}</span>
-                  <span class="font-heading font-semibold text-xs text-farm-dark">${escapeHTML(ev.pondCode)} • ${escapeHTML(ev.cycleName)}</span>
+                  <span class="font-heading font-semibold text-xs text-farm-dark">${escapeHTML(ev.pondCode)} - ${escapeHTML(ev.pondName || '-')} (${escapeHTML(ev.cycleName)})</span>
                   <span class="text-[11px] text-slate-500 ml-auto">${escapeHTML(ev.date)}</span>
                 </div>
                 <p class="text-xs text-slate-700 mt-1">${escapeHTML(ev.detail)}</p>
@@ -3243,7 +3243,7 @@
         $('pnlTableBody').innerHTML = ms.map(m => `
           <tr class="hover:bg-farm-bg/50">
             <td class="py-3 px-2">
-              <div class="font-heading font-semibold text-farm-dark">${escapeHTML(m.pond.code)} • ${escapeHTML(m.cycle.name)}</div>
+              <div class="font-heading font-semibold text-farm-dark">${escapeHTML(m.pond.code)} - ${escapeHTML(m.pond.name)} (${escapeHTML(m.cycle.name)})</div>
               <span class="text-[10px] px-1.5 py-0.5 rounded ${m.cycle.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${m.cycle.status === 'active' ? 'กำลังเลี้ยง' : 'ปิดรอบแล้ว'}</span>
             </td>
             <td class="py-3 px-2 text-right">${fmtTHB(m.fingerlingCost)}</td>
