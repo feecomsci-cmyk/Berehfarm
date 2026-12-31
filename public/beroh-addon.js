@@ -215,8 +215,6 @@ document.addEventListener('DOMContentLoaded', function() {
   var PENDING_SYNC_KEY = 'beroh_pending_sync';
   var PENDING_SYNC_AT_KEY = 'beroh_pending_sync_at';
   var LAST_CLOUD_SYNC_KEY = 'beroh_last_cloud_sync';
-  var REMOTE_UPDATED_AT_KEY = 'beroh_remote_updated_at';
-  var AUTO_PULL_THROTTLE_MS = 15000;
 
   var origSet = localStorage.setItem;
   var origRemove = localStorage.removeItem;
@@ -225,8 +223,6 @@ document.addEventListener('DOMContentLoaded', function() {
   var pushTimer = null;
   var pushInFlight = null;
   var pushInFlightJson = null;
-  var pullInFlight = null;
-  var lastAutoPullAt = 0;
   var isSaving = false;
 
   function isBrowserOnline() {
@@ -237,30 +233,14 @@ document.addEventListener('DOMContentLoaded', function() {
     return localStorage.getItem(PENDING_SYNC_KEY) === 'true';
   }
 
-  function getRemoteUpdatedAt() {
-    return localStorage.getItem(REMOTE_UPDATED_AT_KEY) || null;
-  }
-
-  function setRemoteUpdatedAt(val) {
-    if (val && typeof val === 'string') {
-      origSet.call(localStorage, REMOTE_UPDATED_AT_KEY, val);
-    }
-  }
-
-  function getSyncState() {
-    return {
-      online: isBrowserOnline(),
-      pending: hasPendingSync(),
-      pendingAt: localStorage.getItem(PENDING_SYNC_AT_KEY) || null,
-      lastSyncAt: localStorage.getItem(LAST_CLOUD_SYNC_KEY) || null,
-      remoteUpdatedAt: getRemoteUpdatedAt()
-    };
-  }
-
   function emitSyncStatus(extra) {
     try {
       if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
-        var detail = getSyncState();
+        var detail = {
+          online: isBrowserOnline(),
+          pending: hasPendingSync(),
+          lastSyncAt: localStorage.getItem(LAST_CLOUD_SYNC_KEY) || null
+        };
         if (extra && typeof extra === 'object') {
           Object.keys(extra).forEach(function(k) { detail[k] = extra[k]; });
         }
@@ -292,114 +272,12 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 
-  function reloadAppInMemoryOrPage() {
-    if (window.berehApp && typeof window.berehApp.reloadFromStorage === 'function') {
-      window.berehApp.reloadFromStorage();
-      return true;
-    }
-    if (sessionStorage.getItem(SYNC_RELOADED_KEY) !== '1') {
-      sessionStorage.setItem(SYNC_RELOADED_KEY, '1');
-      location.reload();
-    }
-    return false;
-  }
-
-  function mergeById(cloudArr, localArr) {
-    var cList = Array.isArray(cloudArr) ? cloudArr : [];
-    var lList = Array.isArray(localArr) ? localArr : [];
-    var merged = [];
-    var indexByKey = {};
-
-    function itemKey(item, idx, prefix) {
-      if (item && typeof item === 'object' && item.id != null && item.id !== '') {
-        return 'id:' + String(item.id);
-      }
-      return prefix + ':' + idx + ':' + JSON.stringify(item);
-    }
-
-    cList.forEach(function(item, idx) {
-      var k = itemKey(item, idx, 'c');
-      if (indexByKey[k] == null) {
-        indexByKey[k] = merged.length;
-        merged.push(item);
-      }
-    });
-
-    lList.forEach(function(item, idx) {
-      var k = itemKey(item, idx, 'l');
-      if (indexByKey[k] != null) {
-        merged[indexByKey[k]] = item;
-      } else {
-        indexByKey[k] = merged.length;
-        merged.push(item);
-      }
-    });
-
-    return merged;
-  }
-
-  function mergeAuditLogs(localLogs, cloudLogs) {
-    var combined = (Array.isArray(localLogs) ? localLogs : []).concat(Array.isArray(cloudLogs) ? cloudLogs : []);
-    var seen = {};
-    var out = [];
-    combined.forEach(function(log) {
-      if (!log || typeof log !== 'object') return;
-      var k = [log.time || '', log.user || '', log.module || '', log.detail || ''].join('|');
-      if (!seen[k]) {
-        seen[k] = true;
-        out.push(log);
-      }
-    });
-    return out.slice(0, 100);
-  }
-
-  function mergeFeedInventory(cloudInv, localInv) {
-    var c = (cloudInv && typeof cloudInv === 'object') ? cloudInv : null;
-    var l = (localInv && typeof localInv === 'object') ? localInv : null;
-    if (!c) return l || { initialized: false, regularKg: 0, fishHeadKg: 0, bagSizeKg: 20, lowAlertDays: 7, updatedAt: null, logs: [] };
-    if (!l) return c;
-    var cTime = c.updatedAt ? Date.parse(c.updatedAt) : 0;
-    var lTime = l.updatedAt ? Date.parse(l.updatedAt) : 0;
-    var base = (l.initialized && !c.initialized) || (lTime >= cTime && l.initialized) ? l : c;
-    return {
-      initialized: !!(c.initialized || l.initialized),
-      regularKg: Number(base.regularKg || 0),
-      fishHeadKg: Number(base.fishHeadKg || 0),
-      bagSizeKg: Number(base.bagSizeKg || 20),
-      lowAlertDays: Number(base.lowAlertDays || 7),
-      updatedAt: base.updatedAt || null,
-      logs: mergeById(c.logs, l.logs)
-    };
-  }
-
-  function mergeFarmStates(cloudState, localState) {
-    if (!cloudState || typeof cloudState !== 'object') return localState;
-    if (!localState || typeof localState !== 'object') return cloudState;
-
-    var merged = {};
-    Object.keys(cloudState).forEach(function(k) { merged[k] = cloudState[k]; });
-    Object.keys(localState).forEach(function(k) { merged[k] = localState[k]; });
-
-    var collectionKeys = [
-      'ponds', 'cycles', 'stockings', 'mortalities', 'weighings',
-      'feedings', 'expenses', 'harvests', 'waterLogs', 'notifications'
-    ];
-    collectionKeys.forEach(function(key) {
-      merged[key] = mergeById(cloudState[key], localState[key]);
-    });
-
-    merged.feedInventory = mergeFeedInventory(cloudState.feedInventory, localState.feedInventory);
-    merged.auditLogs = mergeAuditLogs(localState.auditLogs, cloudState.auditLogs);
-    merged.pendingSyncQueue = [];
-    return merged;
-  }
-
-  function pushFarmData(jsonStr, immediate, forcePush, forceOverwrite) {
+  function pushFarmData(jsonStr, immediate, force) {
     if (!isValidStateJson(jsonStr)) return Promise.resolve(false);
-    if (!forcePush && !forceOverwrite && jsonStr === lastPushedJson && !hasPendingSync()) return Promise.resolve(true);
+    if (!force && jsonStr === lastPushedJson && !hasPendingSync()) return Promise.resolve(true);
 
     // บันทึกสถานะรอซิงก์ทันทีถ้าข้อมูลเปลี่ยน เพื่อให้กู้คืนและซิงก์ต่อได้แม้ปิดแอปหรือเน็ตหลุดกลางคัน
-    if (jsonStr !== lastPushedJson || forcePush || forceOverwrite) {
+    if (jsonStr !== lastPushedJson || force) {
       markPendingSync();
     }
 
@@ -409,63 +287,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function sendNow() {
-      if (!forcePush && !forceOverwrite && jsonStr === lastPushedJson && !hasPendingSync()) return Promise.resolve(true);
+      if (!force && jsonStr === lastPushedJson && !hasPendingSync()) return Promise.resolve(true);
       if (!isBrowserOnline()) {
         markPendingSync();
         return Promise.resolve(false);
       }
-      if (pushInFlight && pushInFlightJson === jsonStr && !forceOverwrite) return pushInFlight;
+      if (pushInFlight && pushInFlightJson === jsonStr) return pushInFlight;
 
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       var timeoutId = controller ? setTimeout(function() { controller.abort(); }, 8000) : null;
 
-      var headers = { 'Content-Type': 'application/json' };
-      var baseUpdatedAt = getRemoteUpdatedAt();
-      if (forceOverwrite) {
-        headers['X-Force-Overwrite'] = 'true';
-      } else if (baseUpdatedAt) {
-        headers['X-Base-Updated-At'] = baseUpdatedAt;
-      }
-
       pushInFlightJson = jsonStr;
       pushInFlight = fetch('/api/data', {
         method: 'POST',
-        headers: headers,
+        headers: { 'Content-Type': 'application/json' },
         body: jsonStr,
         signal: controller ? controller.signal : undefined
       })
-        .then(async function(res) {
+        .then(function(res) {
           if (res && res.ok) {
-            var headerUpdatedAt = res.headers ? res.headers.get('X-Farm-Updated-At') : null;
-            var body = null;
-            try { body = await res.json(); } catch (e) {}
-            setRemoteUpdatedAt(headerUpdatedAt || (body && body.updatedAt) || null);
             lastPushedJson = jsonStr;
             clearPendingSync();
             return true;
           }
-
-          if (res && res.status === 409 && !forceOverwrite) {
-            var conflict = null;
-            try { conflict = await res.json(); } catch (e) {}
-            if (conflict && conflict.updatedAt) {
-              setRemoteUpdatedAt(conflict.updatedAt);
-            }
-            if (conflict && conflict.cloudData && typeof conflict.cloudData === 'object') {
-              var localObj = null;
-              try { localObj = JSON.parse(jsonStr); } catch (e) {}
-              if (localObj) {
-                var mergedObj = mergeFarmStates(conflict.cloudData, localObj);
-                var mergedJson = JSON.stringify(mergedObj);
-                isPulling = true;
-                origSet.call(localStorage, FARM_STATE_KEY, mergedJson);
-                isPulling = false;
-                reloadAppInMemoryOrPage();
-                return pushFarmData(mergedJson, true, true, true);
-              }
-            }
-          }
-
           markPendingSync();
           return false;
         })
@@ -503,49 +347,46 @@ document.addEventListener('DOMContentLoaded', function() {
       emitSyncStatus({ online: false, pending: true });
       return Promise.resolve(false);
     }
-    return pushFarmData(localJson, true, !!force, false);
+    return pushFarmData(localJson, true, !!force);
   }
 
-  function pullLatest(opts) {
-    var options = (opts && typeof opts === 'object') ? opts : {};
-    var silent = !!options.silent;
+  window.berohSync = {
+    hasPendingSync: hasPendingSync,
+    flushPendingSync: flushPendingSync,
+    isNavigatorOnline: isBrowserOnline,
+    getLastCloudSync: function() { return localStorage.getItem(LAST_CLOUD_SYNC_KEY) || null; }
+  };
+
+  // ดึงข้อมูลจาก D1 เมื่อเปิดหน้าเว็บ — หากมีข้อมูลออฟไลน์ค้างซิงก์อยู่ ห้ามเอาข้อมูลเก่าจาก Cloud มาทับ!
+  function syncOnStartup() {
+    if (hasPendingSync()) {
+      if (isBrowserOnline()) {
+        flushPendingSync(true);
+      } else {
+        emitSyncStatus({ online: false, pending: true });
+      }
+      return;
+    }
 
     if (!isBrowserOnline()) {
-      emitSyncStatus({ online: false, pending: hasPendingSync() });
-      return Promise.resolve({ ok: false, reason: 'offline' });
+      emitSyncStatus({ online: false, pending: false });
+      return;
     }
 
-    if (hasPendingSync()) {
-      return flushPendingSync(true).then(function(flushed) {
-        return { ok: flushed, flushed: flushed, updated: false };
-      });
-    }
-
-    if (pullInFlight) return pullInFlight;
-
-    pullInFlight = fetch('/api/data', { cache: 'no-store' })
-      .then(async function(r) {
-        if (!r || !r.ok) return { ok: false, reason: 'http' };
-        var headerUpdatedAt = r.headers ? r.headers.get('X-Farm-Updated-At') : null;
-        var cloud = null;
-        try { cloud = await r.json(); } catch (e) {}
-
-        if (headerUpdatedAt) setRemoteUpdatedAt(headerUpdatedAt);
-
+    fetch('/api/data', { cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(cloud) {
         // ตรวจสอบซ้ำอีกครั้งเผื่อผู้ใช้เพิ่งแก้ไขข้อมูลระหว่างรอดาวน์โหลด
         if (hasPendingSync()) {
-          return flushPendingSync(true).then(function(flushed) {
-            return { ok: flushed, flushed: flushed, updated: false };
-          });
+          flushPendingSync(true);
+          return;
         }
-
         if (!cloud || typeof cloud !== 'object' || Array.isArray(cloud) || Object.keys(cloud).length === 0) {
-          emitSyncStatus({ online: true, pending: false });
-          return { ok: true, updated: false };
+          return;
         }
-
         var cloudStr = JSON.stringify(cloud);
         var currentLocal = localStorage.getItem(FARM_STATE_KEY);
+
         var normalizedLocal = currentLocal;
         if (currentLocal) {
           try {
@@ -553,75 +394,36 @@ document.addEventListener('DOMContentLoaded', function() {
           } catch (e) {}
         }
 
-        lastPushedJson = cloudStr;
-        origSet.call(localStorage, LAST_CLOUD_SYNC_KEY, new Date().toISOString());
-
         if (normalizedLocal === cloudStr) {
-          emitSyncStatus({ online: true, pending: false, synced: true, updated: false });
-          if (!silent && window.berehApp && typeof window.berehApp.showToast === 'function') {
-            window.berehApp.showToast('ข้อมูลเป็นปัจจุบันแล้ว', 'info');
-          }
-          return { ok: true, updated: false };
+          lastPushedJson = cloudStr;
+          origSet.call(localStorage, LAST_CLOUD_SYNC_KEY, new Date().toISOString());
+          emitSyncStatus({ online: true, pending: false });
+          return;
         }
 
-        isPulling = true;
-        origSet.call(localStorage, FARM_STATE_KEY, cloudStr);
-        isPulling = false;
-
-        reloadAppInMemoryOrPage();
-        emitSyncStatus({ online: true, pending: false, synced: true, updated: true });
-
-        if (!silent && window.berehApp && typeof window.berehApp.showToast === 'function') {
-          window.berehApp.showToast('อัปเดตข้อมูลล่าสุดจาก Cloud แล้ว', 'success');
+        if (sessionStorage.getItem(SYNC_RELOADED_KEY) !== '1') {
+          isPulling = true;
+          sessionStorage.setItem(SYNC_RELOADED_KEY, '1');
+          origSet.call(localStorage, FARM_STATE_KEY, cloudStr);
+          origSet.call(localStorage, LAST_CLOUD_SYNC_KEY, new Date().toISOString());
+          isPulling = false;
+          location.reload();
         }
-        return { ok: true, updated: true };
       })
       .catch(function() {
         emitSyncStatus({ online: isBrowserOnline(), pending: hasPendingSync() });
-        return { ok: false, reason: 'network' };
-      })
-      .finally(function() {
-        pullInFlight = null;
       });
-
-    return pullInFlight;
-  }
-
-  window.berohSync = {
-    hasPendingSync: hasPendingSync,
-    flushPendingSync: flushPendingSync,
-    pullLatest: pullLatest,
-    getSyncState: getSyncState,
-    isNavigatorOnline: isBrowserOnline,
-    getLastCloudSync: function() { return localStorage.getItem(LAST_CLOUD_SYNC_KEY) || null; }
-  };
-
-  // ดึงข้อมูลจาก D1 เมื่อเปิดหน้าเว็บ — หากมีข้อมูลออฟไลน์ค้างซิงก์อยู่ ห้ามเอาข้อมูลเก่าจาก Cloud มาทับ!
-  function syncOnStartup() {
-    pullLatest({ silent: true });
   }
 
   window.addEventListener('online', function() {
     emitSyncStatus({ online: true, pending: hasPendingSync() });
     if (hasPendingSync()) {
       flushPendingSync(true);
-    } else {
-      pullLatest({ silent: true });
     }
   });
 
   window.addEventListener('offline', function() {
     emitSyncStatus({ online: false, pending: hasPendingSync() });
-  });
-
-  document.addEventListener('visibilitychange', function() {
-    if (document.visibilityState === 'visible' && isBrowserOnline() && !hasPendingSync()) {
-      var now = Date.now();
-      if (now - lastAutoPullAt >= AUTO_PULL_THROTTLE_MS) {
-        lastAutoPullAt = now;
-        pullLatest({ silent: true });
-      }
-    }
   });
 
   syncOnStartup();
