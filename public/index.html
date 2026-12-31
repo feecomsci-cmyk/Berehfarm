@@ -701,7 +701,7 @@
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
               <h2 class="font-heading font-bold text-lg text-farm-dark">สรุปการเลี้ยง (Farming Summary)</h2>
-              <p class="text-xs text-slate-500">ติดตามอายุการเลี้ยง อัตรารอด น้ำหนักปลารวม (กก.) อาหารสะสม FCR และไทม์ไลน์หน้าบ่อ (เปิดดูได้ทุกสิทธิ์ ไม่มีข้อมูลกำไร–ขาดทุน)</p>
+              <p class="text-xs text-slate-500">ติดตามอายุการเลี้ยง อัตรารอด น้ำหนักปลารวม (กก.) อาหารสะสม และไทม์ไลน์หน้าบ่อ (เปิดดูได้ทุกสิทธิ์ ไม่มีข้อมูลกำไร–ขาดทุน)</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button id="fsCopyLineBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-heading font-semibold text-white bg-emerald-600 hover:bg-emerald-700 inline-flex items-center gap-1.5 shadow-sm transition-colors">
@@ -742,11 +742,11 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="font-heading font-bold text-base text-farm-dark">ตารางสรุปการเลี้ยงรายบ่อ / รายรอบ</h3>
-                <p class="text-[11px] text-slate-500">FCR = อาหารรวม ÷ (น้ำหนักจับแล้ว + น้ำหนักปลาประเมินคงเหลือ) • อาหารแนะนำ/วัน = 3% ของน้ำหนักปลารวมในบ่อ <span data-owner-only="true">• คอลัมน์ค่าใช้จ่าย/รายได้ขาย/กำไร/หารสองแสดงเฉพาะ Owner และ Manager</span></p>
+                <p class="text-[11px] text-slate-500" data-owner-only="true">คอลัมน์ค่าใช้จ่าย/รายได้ขาย/กำไร/หารสองแสดงเฉพาะ Owner และ Manager</p>
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table id="fsTable" class="w-full text-left text-xs min-w-[1040px]">
+              <table id="fsTable" class="w-full text-left text-xs min-w-[900px]">
                 <thead>
                   <tr class="border-b border-slate-200 text-slate-500 font-heading bg-farm-bg/60">
                     <th class="py-3 px-2 rounded-l-lg">รหัส/ชื่อบ่อ</th>
@@ -758,9 +758,7 @@
                     <th class="py-3 px-2 text-right">อัตรารอด (%)</th>
                     <th class="py-3 px-2 text-right">อาหารทั่วไป (กก.)</th>
                     <th class="py-3 px-2 text-right">หัวปลา (กก.)</th>
-                    <th class="py-3 px-2 text-right">อาหารรวม (กก.)</th>
-                    <th class="py-3 px-2 text-right">FCR</th>
-                    <th id="fsThRecFeed" class="py-3 px-2 text-right">แนะนำ/วัน (3%)</th>
+                    <th id="fsThTotalFeed" class="py-3 px-2 text-right">อาหารรวม (กก.)</th>
                     <th id="fsThTotalCost" data-owner-only="true" class="py-3 px-2 text-right">รวมค่าใช้จ่ายทั้งหมด (บาท)</th>
                     <th id="fsThTotalRevenue" data-owner-only="true" class="py-3 px-2 text-right">รายได้ขาย (บาท)</th>
                     <th id="fsThNetProfit" data-owner-only="true" class="py-3 px-2 text-right">กำไรสุทธิ (บาท)</th>
@@ -2678,10 +2676,10 @@
         if ($('fsThTotalRevenue')) $('fsThTotalRevenue').classList.toggle('hidden', !showFinance);
         if ($('fsThNetProfit')) $('fsThNetProfit').classList.toggle('hidden', !showFinance);
         if ($('fsThHalfProfit')) $('fsThHalfProfit').classList.toggle('hidden', !showFinance);
-        if ($('fsThRecFeed')) $('fsThRecFeed').classList.toggle('rounded-r-lg', !showFinance);
+        if ($('fsThTotalFeed')) $('fsThTotalFeed').classList.toggle('rounded-r-lg', !showFinance);
         if ($('fsTable')) {
-          $('fsTable').classList.toggle('min-w-[1440px]', showFinance);
-          $('fsTable').classList.toggle('min-w-[1040px]', !showFinance);
+          $('fsTable').classList.toggle('min-w-[1300px]', showFinance);
+          $('fsTable').classList.toggle('min-w-[900px]', !showFinance);
         }
 
         if ($('fsFilterBadge')) {
@@ -2718,13 +2716,13 @@
             <div class="text-[11px] text-slate-500 mt-1">จับขายสะสม ${fmtNum(agg.sumHarvestWeightKg, 1)} กก.</div>
           </div>
           <div class="bg-white rounded-2xl p-4 shadow-card border border-emerald-900/5">
-            <div class="text-xs text-slate-500">อาหารสะสม / ค่า FCR</div>
+            <div class="text-xs text-slate-500">อาหารสะสมรวม (กก.)</div>
             <div class="font-heading font-bold text-xl text-emerald-700 mt-1">${fmtNum(agg.sumFeedKg, 1)} กก.</div>
-            <div class="text-[11px] text-slate-500 mt-1">FCR: <strong class="text-farm-dark">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</strong> • แนะนำ ${fmtNum(agg.sumRecFeedKg, 1)} กก./วัน</div>
+            <div class="text-[11px] text-slate-500 mt-1">อาหารทั่วไป ${fmtNum(agg.sumRegFeedKg, 1)} • หัวปลา ${fmtNum(agg.sumHeadFeedKg, 1)} กก.</div>
           </div>
         `;
 
-        const colSpan = showFinance ? 16 : 12;
+        const colSpan = showFinance ? 14 : 10;
         $('fsTableBody').innerHTML = rows.map(r => `
           <tr class="hover:bg-farm-bg/50">
             <td class="py-3 px-2">
@@ -2753,8 +2751,6 @@
             <td class="py-3 px-2 text-right">${fmtNum(r.regularFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right">${fmtNum(r.fishHeadFeedKg, 1)}</td>
             <td class="py-3 px-2 text-right font-heading font-bold">${fmtNum(r.totalFeedKg, 1)}</td>
-            <td class="py-3 px-2 text-right font-heading font-semibold">${r.fcr != null ? r.fcr.toFixed(2) : '-'}</td>
-            <td class="py-3 px-2 text-right font-heading font-semibold text-farm-dark">${r.recommendedFeedKg > 0 ? fmtNum(r.recommendedFeedKg, 1) + ' กก.' : '-'}</td>
             ${showFinance ? `
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap text-slate-800">${fmtTHBExact(r.totalCost)}</td>
               <td class="py-3 px-2 text-right font-heading font-bold whitespace-nowrap text-sky-700">${fmtTHBExact(r.totalRevenue)}</td>
@@ -2778,8 +2774,6 @@
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumRegFeedKg, 1)}</td>
               <td class="py-3 px-2 text-right">${fmtNum(agg.sumHeadFeedKg, 1)}</td>
               <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumFeedKg, 1)}</td>
-              <td class="py-3 px-2 text-right">${agg.overallFcr != null ? agg.overallFcr.toFixed(2) : '-'}</td>
-              <td class="py-3 px-2 text-right text-farm-dark">${fmtNum(agg.sumRecFeedKg, 1)} กก.</td>
               ${showFinance ? `
                 <td class="py-3 px-2 text-right whitespace-nowrap text-slate-800">${fmtTHBExact(agg.sumTotalCost)}</td>
                 <td class="py-3 px-2 text-right whitespace-nowrap text-sky-700">${fmtTHBExact(agg.sumTotalRevenue)}</td>
