@@ -1,4 +1,4 @@
-const CACHE_NAME = 'berehfarm-v4';
+const CACHE_NAME = 'berehfarm-v5';
 
 const CORE_ASSETS = [
   '/',
@@ -53,7 +53,6 @@ self.addEventListener('install', (event) => {
       await precacheCdnAssets(cache);
     })
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
